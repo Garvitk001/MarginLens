@@ -14,6 +14,8 @@ import type {
 // Enforces compile-time structural compatibility with exported snapshot.json (no unsafe unknown cast)
 export const STATIC_SNAPSHOT: SnapshotPayload = snapshotRaw satisfies SnapshotPayload;
 
+const HAS_EXPLICIT_API_URL =
+  typeof process !== "undefined" && Boolean(process.env.NEXT_PUBLIC_API_URL);
 const RAW_API_URL =
   (typeof process !== "undefined" && process.env.NEXT_PUBLIC_API_URL) || "http://127.0.0.1:8000";
 export const API_BASE_URL = RAW_API_URL.replace(/\/+$/, "");
@@ -58,6 +60,12 @@ async function fetchJsonWithTimeout<T>(url: string, init?: RequestInit, timeoutM
 }
 
 export async function probeApiHealth(): Promise<DataProvenanceMode> {
+  if (!HAS_EXPLICIT_API_URL && typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return "STATIC_SNAPSHOT";
+    }
+  }
   try {
     const res = await fetchJsonWithTimeout<{ status: string }>(`${API_BASE_URL}/api/health`, undefined, 1200);
     return res?.status === "ok" ? "LIVE_API" : "STATIC_SNAPSHOT";
