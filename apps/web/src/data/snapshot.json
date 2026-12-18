@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-18T11:29:20.596911+00:00",
+  "generated_at_utc": "2026-12-18T14:11:06.357296+00:00",
   "provenance": "STATIC_SNAPSHOT_EXPORTED_FROM_DUCKDB",
   "overview": {
     "settled": {
@@ -55,6 +55,7 @@
       },
       "kpis": {
         "total_items": 181759,
+        "settled_orders": 43884,
         "settled_items": 63841,
         "returned_items": 18232,
         "return_rate_pct": 28.56,
@@ -64,6 +65,9 @@
         "settled_gmv_usd": 3813090.48,
         "settled_net_rev_usd": 2715783.74,
         "settled_cogs_usd": 1648364.64,
+        "returned_full_cogs_usd": 526929.64,
+        "returned_cogs_writeoff_usd": 342504.27,
+        "settled_ship_ret_usd": 155806.99,
         "settled_shipping_usd": 701986.31,
         "settled_fulfill_pg_usd": 164803.09,
         "settled_cm1_usd": 1067419.1,
@@ -82,6 +86,8 @@
       "what_if": {
         "discount_pct": 0.0,
         "shipping_relief_per_item_usd": 0.0,
+        "return_reduction_pp": 0.0,
+        "handling_fee_per_order_usd": 0.0,
         "baseline_settled_cm2_usd": 200629.7,
         "simulated_cm2_usd": 200629.7,
         "simulated_cm2_pct": 5.26,
@@ -1134,6 +1140,7 @@
       },
       "kpis": {
         "total_items": 181759,
+        "settled_orders": 43884,
         "settled_items": 63841,
         "returned_items": 18232,
         "return_rate_pct": 28.56,
@@ -1143,6 +1150,9 @@
         "settled_gmv_usd": 3813090.48,
         "settled_net_rev_usd": 2715783.74,
         "settled_cogs_usd": 1648364.64,
+        "returned_full_cogs_usd": 526929.64,
+        "returned_cogs_writeoff_usd": 342504.27,
+        "settled_ship_ret_usd": 155806.99,
         "settled_shipping_usd": 701986.31,
         "settled_fulfill_pg_usd": 164803.09,
         "settled_cm1_usd": 1067419.1,
@@ -1161,6 +1171,8 @@
       "what_if": {
         "discount_pct": 0.0,
         "shipping_relief_per_item_usd": 0.0,
+        "return_reduction_pp": 0.0,
+        "handling_fee_per_order_usd": 0.0,
         "baseline_settled_cm2_usd": 200629.7,
         "simulated_cm2_usd": 200629.7,
         "simulated_cm2_pct": 5.26,
@@ -2213,6 +2225,7 @@
       },
       "kpis": {
         "total_items": 181759,
+        "settled_orders": 43884,
         "settled_items": 63841,
         "returned_items": 18232,
         "return_rate_pct": 28.56,
@@ -2222,6 +2235,9 @@
         "settled_gmv_usd": 3813090.48,
         "settled_net_rev_usd": 2715783.74,
         "settled_cogs_usd": 1648364.64,
+        "returned_full_cogs_usd": 526929.64,
+        "returned_cogs_writeoff_usd": 342504.27,
+        "settled_ship_ret_usd": 155806.99,
         "settled_shipping_usd": 701986.31,
         "settled_fulfill_pg_usd": 164803.09,
         "settled_cm1_usd": 1067419.1,
@@ -2240,6 +2256,8 @@
       "what_if": {
         "discount_pct": 0.0,
         "shipping_relief_per_item_usd": 0.0,
+        "return_reduction_pp": 0.0,
+        "handling_fee_per_order_usd": 0.0,
         "baseline_settled_cm2_usd": 200629.7,
         "simulated_cm2_usd": 200629.7,
         "simulated_cm2_pct": 5.26,
@@ -4537,6 +4555,40 @@
         "freight_brl": 11634.86,
         "freight_pct_of_gmv": 18.83,
         "low_review_pct": 12.8
+      }
+    ],
+    "payment_breakdown": [
+      {
+        "payment_type": "credit_card",
+        "orders": 74975,
+        "cancel_rate_pct": 1.15,
+        "late_delivery_pct": 6.69,
+        "gmv_brl": 10725676.35,
+        "avg_review_score": 4.08
+      },
+      {
+        "payment_type": "boleto",
+        "orders": 19784,
+        "cancel_rate_pct": 1.24,
+        "late_delivery_pct": 7.32,
+        "gmv_brl": 2391525.66,
+        "avg_review_score": 4.08
+      },
+      {
+        "payment_type": "voucher",
+        "orders": 3151,
+        "cancel_rate_pct": 3.62,
+        "late_delivery_pct": 6.05,
+        "gmv_brl": 290675.87,
+        "avg_review_score": 4.01
+      },
+      {
+        "payment_type": "debit_card",
+        "orders": 1527,
+        "cancel_rate_pct": 0.85,
+        "late_delivery_pct": 5.32,
+        "gmv_brl": 183630.85,
+        "avg_review_score": 4.17
       }
     ]
   },
