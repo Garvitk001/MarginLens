@@ -1,9 +1,11 @@
-# Raw & generated data artifacts (never commit large datasets)
+# Raw & generated data artifacts (never commit large raw/parquet/duckdb files)
 data/raw/
-data/parquet/
+data/parquet/*
+!data/parquet/hillstrom/
+data/parquet/hillstrom/*
+!data/parquet/hillstrom/experiments.parquet
 data/*.duckdb
 data/*.duckdb.wal
-data/marts/*.parquet
 
 # Python virtual environment & caches
 .venv/

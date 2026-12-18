@@ -28,10 +28,12 @@ default_origins = [
     "http://127.0.0.1:3000",
 ]
 extra_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+origin_regex = os.getenv("ALLOWED_ORIGIN_REGEX", r"^https://margin[-a-z0-9]*\.vercel\.app$").strip() or None
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=default_origins + extra_origins,
+    allow_origin_regex=origin_regex,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],

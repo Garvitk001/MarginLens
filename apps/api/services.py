@@ -249,7 +249,7 @@ def get_overview_payload(
                 sum(x["consolidation_savings_potential_usd"] for x in split_rows), 2
             )
         else:
-            split_filter_parts = ["status IN ('Complete', 'Returned')"]
+            split_filter_parts: List[str] = []
             split_params: List[Any] = []
             if dc_name and dc_name != "ALL":
                 split_filter_parts.append("dc_name = ?")
@@ -257,13 +257,11 @@ def get_overview_payload(
             if category and category != "ALL":
                 split_filter_parts.append("category = ?")
                 split_params.append(category)
+            split_where_sql = f"WHERE {' AND '.join(split_filter_parts)}" if split_filter_parts else ""
             split_item_sql = f"""
-                SELECT ROUND(
-                    COALESCE(SUM(CASE WHEN split_dc_count > 1 THEN ship_out_modeled_usd * (1.0 - 1.0 / split_dc_count) ELSE 0.0 END), 0.0),
-                    2
-                )
-                FROM thelook.fact_order_items_enriched
-                WHERE {' AND '.join(split_filter_parts)};
+                SELECT ROUND(COALESCE(SUM(consolidation_savings_usd), 0.0), 2)
+                FROM thelook.mart_split_dc_slices
+                {split_where_sql};
             """
             assert_no_cross_schema_sql(split_item_sql, allowed_schema="thelook")
             filtered_consolidation_savings = _safe_float(con.execute(split_item_sql, split_params).fetchone()[0])
