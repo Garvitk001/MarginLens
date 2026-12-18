@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Activity, FileText, FlaskConical, Layers } from "lucide-react";
+import { Activity, Database, FileText, FlaskConical, Layers, X } from "lucide-react";
 import type {
   DataProvenanceMode,
   EconomicsMode,
@@ -21,6 +21,7 @@ type ActiveTab = "economics" | "funnel" | "experiments" | "root_cause";
 
 const NAV_ITEMS: Array<{
   id: ActiveTab;
+  keyHint: string;
   label: string;
   title: string;
   subtitle: string;
@@ -28,32 +29,45 @@ const NAV_ITEMS: Array<{
 }> = [
   {
     id: "economics",
+    keyHint: "1",
     label: "Profit & Margin",
     title: "Unit Economics & Margin Leaks",
-    subtitle: "Sales-to-profit bridge, return bleeders & promo simulator",
+    subtitle: "GMV-to-CM2 bridge, return bleeders, and margin lever simulation",
     icon: <Layers className="h-4 w-4" />,
   },
   {
     id: "funnel",
+    keyHint: "2",
     label: "Funnel & Repeat",
     title: "Shopper Funnel & Retention",
-    subtitle: "Clickstream checkout drop-offs & matured repeat buyer cohorts",
+    subtitle: "Bot-filtered checkout progression and matured buyer cohorts",
     icon: <Activity className="h-4 w-4" />,
   },
   {
     id: "experiments",
+    keyHint: "3",
     label: "Experiments & AI",
-    title: "A/B Safety Audit & Smart Promo AI",
-    subtitle: "6-gate test validation & causal targeting ROI",
+    title: "A/B Safety Audit & Promo Uplift",
+    subtitle: "6-gate statistical validation and causal targeting ROI",
     icon: <FlaskConical className="h-4 w-4" />,
   },
   {
     id: "root_cause",
+    keyHint: "4",
     label: "Weekly Memo",
     title: "Verified Root-Cause Analyst",
-    subtitle: "Reconciled variance breakdown & grounded executive brief",
+    subtitle: "Exact variance decomposition and number-verified executive brief",
     icon: <FileText className="h-4 w-4" />,
   },
+];
+
+const SCHEMA_INVENTORY = [
+  { schema: "criteo", role: "Ad Uplift RCT", rows: "13,979,592 rows (250K OOF)", unit: "Conv %" },
+  { schema: "rees46", role: "Clickstream Sessions", rows: "3,000,000 events · 667,503 sessions", unit: "USD" },
+  { schema: "uci_retail", role: "UK Repeat Spend (CUPED)", rows: "1,067,371 rows · 5,895 repeat buyers", unit: "GBP" },
+  { schema: "thelook", role: "Unit Economics & Cohorts", rows: "181,759 items · 10 warehouses", unit: "USD" },
+  { schema: "olist", role: "Brazil Carrier SLA", rows: "99,441 orders · 112,650 items", unit: "BRL" },
+  { schema: "hillstrom", role: "3-Arm Email RCT", rows: "64,000 randomized users", unit: "USD" },
 ];
 
 export default function MarginLensPage() {
@@ -63,6 +77,8 @@ export default function MarginLensPage() {
   const [dcFilter, setDcFilter] = useState<string>("ALL");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [filterNote, setFilterNote] = useState<string | undefined>(undefined);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [showLineage, setShowLineage] = useState<boolean>(false);
 
   const [overview, setOverview] = useState<OverviewPayload>(STATIC_SNAPSHOT.overview.settled);
   const [funnelCohorts, setFunnelCohorts] = useState<FunnelCohortsPayload>(
@@ -94,16 +110,31 @@ export default function MarginLensPage() {
     };
   }, []);
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      const match = NAV_ITEMS.find((item) => item.keyHint === e.key);
+      if (match) setActiveTab(match.id);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   async function handleModeOrFilter(nextMode: EconomicsMode, nextDc: string, nextCat: string) {
     const seq = ++filterSeqRef.current;
     setMode(nextMode);
     setDcFilter(nextDc);
     setCategoryFilter(nextCat);
+    setIsSyncing(true);
     const res = await fetchOverviewFiltered(nextMode, nextDc, nextCat, provenance);
     if (filterSeqRef.current !== seq) return;
     setOverview(res.data);
     setProvenance(res.source);
     setFilterNote(res.note);
+    setIsSyncing(false);
   }
 
   const currentMeta = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
@@ -113,8 +144,8 @@ export default function MarginLensPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#0F172A] lg:flex-row">
-      {/* Persistent Left Sidebar (Linear / Stripe Sigma Shell) */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-b border-slate-200 bg-slate-50/80 lg:w-[232px] lg:border-b-0 lg:border-r">
+      {/* Persistent Left Sidebar */}
+      <aside className="flex w-full shrink-0 flex-col justify-between border-b border-slate-200 bg-slate-50/80 lg:w-[236px] lg:border-b-0 lg:border-r">
         <div>
           <div className="flex items-center gap-2.5 px-5 py-4 lg:py-5">
             <svg
@@ -127,7 +158,13 @@ export default function MarginLensPage() {
               className="shrink-0"
             >
               <rect width="24" height="24" rx="5" fill="#0F172A" />
-              <path d="M6 16.5V7.5L10.5 12L15 7.5V16.5" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M6 16.5V7.5L10.5 12L15 7.5V16.5"
+                stroke="#FFFFFF"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
               <circle cx="17.5" cy="15.5" r="2" fill="#2563EB" />
             </svg>
             <div>
@@ -144,38 +181,53 @@ export default function MarginLensPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors ${
+                  className={`flex shrink-0 items-center justify-between rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors ${
                     active
                       ? "bg-blue-50/90 text-[#1D4ED8]"
                       : "text-slate-600 hover:bg-slate-100/80 hover:text-[#0F172A]"
                   }`}
                 >
-                  <span className={active ? "text-[#2563EB]" : "text-slate-400"}>{item.icon}</span>
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-2.5">
+                    <span className={active ? "text-[#2563EB]" : "text-slate-400"}>{item.icon}</span>
+                    <span>{item.label}</span>
+                  </span>
+                  <kbd className="hidden rounded border border-slate-200/80 bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 lg:inline-block">
+                    {item.keyHint}
+                  </kbd>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {/* Quiet Data Connection Footer */}
+        {/* Data Connection & Lineage Trigger */}
         <div className="hidden border-t border-slate-200 px-5 py-4 lg:block">
           <div className="flex items-center gap-2 text-xs font-medium text-[#0F172A]">
             <span
-              className={`h-2 w-2 rounded-full ${
-                provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
-              }`}
+              className={`h-2 w-2 rounded-full ${provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
+                }`}
             />
             <span>{provenance === "LIVE_API" ? "Live Database" : "Offline Snapshot"}</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
-            6 isolated datasets · {STATIC_SNAPSHOT.generated_at_utc.slice(0, 10)}
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowLineage(true)}
+            className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-[#2563EB]"
+          >
+            <Database className="h-3 w-3" />
+            <span>6 isolated schemas · Inspect</span>
+          </button>
         </div>
       </aside>
 
-      {/* Primary Pure-White Workspace */}
-      <div className="flex-1">
+      {/* Primary White Workspace */}
+      <div className="relative flex-1">
+        {isSyncing && (
+          <div className="absolute inset-x-0 top-0 z-30 h-0.5 overflow-hidden bg-blue-100">
+            <div className="h-full w-1/2 animate-pulse bg-[#2563EB]" />
+          </div>
+        )}
+
         <header className="border-b border-slate-200 bg-white px-6 py-4 lg:px-10">
           <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4">
             <div>
@@ -184,13 +236,22 @@ export default function MarginLensPage() {
               </h1>
               <p className="text-xs text-slate-500">{currentMeta.subtitle}</p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 lg:hidden">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              <span>{provenance === "LIVE_API" ? "Live" : "Snapshot"}</span>
+            <div className="flex items-center gap-3 text-xs text-slate-500 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setShowLineage(true)}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600"
+              >
+                <Database className="h-3 w-3" /> Sources
+              </button>
+              <span className="flex items-center gap-1.5">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
+                  }`}
+                />
+                {provenance === "LIVE_API" ? "Live" : "Snapshot"}
+              </span>
             </div>
           </div>
         </header>
@@ -230,6 +291,73 @@ export default function MarginLensPage() {
           )}
         </main>
       </div>
+
+      {/* Data Lineage Modal */}
+      {showLineage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4"
+          onClick={() => setShowLineage(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-lg border border-slate-200 bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#0F172A]">
+                  Data Sources &amp; Schema Isolation
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Each dataset runs in its own DuckDB schema with zero cross-currency blending.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLineage(false)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#0F172A]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <table className="mt-4 w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                  <th className="py-2 pr-3">Schema</th>
+                  <th className="py-2 px-3">Role</th>
+                  <th className="py-2 px-3">Scale</th>
+                  <th className="py-2 pl-3 text-right">Unit</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {SCHEMA_INVENTORY.map((row) => (
+                  <tr key={row.schema}>
+                    <td className="py-2.5 pr-3 font-mono font-semibold text-[#2563EB]">
+                      {row.schema}
+                    </td>
+                    <td className="py-2.5 px-3 text-[#0F172A]">{row.role}</td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">{row.rows}</td>
+                    <td className="py-2.5 pl-3 text-right font-mono text-slate-500">{row.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-500">
+              <span>Snapshot: {STATIC_SNAPSHOT.generated_at_utc.slice(0, 19)} UTC</span>
+              <button
+                type="button"
+                onClick={() => setShowLineage(false)}
+                className="rounded bg-[#0F172A] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

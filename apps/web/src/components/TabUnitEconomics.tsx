@@ -2,25 +2,26 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { AlertTriangle, ArrowUpDown, Download, RotateCcw, X } from "lucide-react";
 import type {
   DataProvenanceMode,
   EconomicsMode,
   OlistLogisticsPayload,
   OverviewPayload,
 } from "@/types/marginlens";
-import { fmtBrl, fmtCompactUsd, fmtInt, fmtPct, fmtUsd } from "@/lib/format";
+import { downloadCsv, fmtBrl, fmtCompactUsd, fmtInt, fmtPct, fmtUsd } from "@/lib/format";
 
 interface Props {
   overview: OverviewPayload;
@@ -35,6 +36,7 @@ interface Props {
 }
 
 type DetailSection = "trend_leaks" | "shipping" | "brazil_sla";
+type BleederSortKey = "return_rate_pct" | "direct_return_writeoff_usd" | "net_settled_cm2_usd";
 
 const STEP_SHORT: Record<string, string> = {
   "Settled GMV": "Sales",
@@ -84,6 +86,10 @@ export function TabUnitEconomics({
   const [discountPct, setDiscountPct] = useState<number>(0);
   const [shipReliefUsd, setShipReliefUsd] = useState<number>(0);
   const [detailTab, setDetailTab] = useState<DetailSection>("trend_leaks");
+  const [bleedSort, setBleedSort] = useState<{ key: BleederSortKey; asc: boolean }>({
+    key: "direct_return_writeoff_usd",
+    asc: false,
+  });
 
   const { kpis, waterfall, monthly_trend, return_pareto, split_dc_summary, shipping_threshold_sim } =
     overview;
@@ -146,11 +152,24 @@ export function TabUnitEconomics({
     return { simCm2, simPct, delta };
   }, [kpis, discountPct, shipReliefUsd]);
 
+  const sortedBleeders = useMemo(() => {
+    const copy = [...return_pareto];
+    copy.sort((a, b) => {
+      const diff = a[bleedSort.key] - b[bleedSort.key];
+      return bleedSort.asc ? diff : -diff;
+    });
+    return copy;
+  }, [return_pareto, bleedSort]);
+
+  function toggleBleedSort(key: BleederSortKey) {
+    setBleedSort((prev) => ({ key, asc: prev.key === key ? !prev.asc : false }));
+  }
+
   const isFiltered = dcFilter !== "ALL" || categoryFilter !== "ALL";
 
   return (
     <div className="space-y-8">
-      {/* Inline Filter & Valuation Toolbar (Segmented Switch + Filters, Distinct from Lower Tabs) */}
+      {/* Valuation & Filter Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="inline-flex rounded-md bg-slate-100 p-0.5">
           {(
@@ -164,11 +183,10 @@ export function TabUnitEconomics({
               key={opt.id}
               type="button"
               onClick={() => onModeChange(opt.id)}
-              className={`rounded px-3 py-1.5 text-xs font-medium transition-all ${
-                mode === opt.id
-                  ? "bg-white text-[#0F172A] shadow-sm"
-                  : "text-slate-600 hover:text-[#0F172A]"
-              }`}
+              className={`rounded px-3 py-1.5 text-xs font-medium transition-all ${mode === opt.id
+                ? "bg-white text-[#0F172A] shadow-sm"
+                : "text-slate-600 hover:text-[#0F172A]"
+                }`}
             >
               {opt.label}
             </button>
@@ -200,17 +218,40 @@ export function TabUnitEconomics({
               </option>
             ))}
           </select>
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={() => onFilterChange("ALL", "ALL")}
-              className="h-8 px-2 text-xs font-medium text-[#2563EB] hover:underline"
-            >
-              Reset
-            </button>
-          )}
         </div>
       </div>
+
+      {/* Removable Active Filter Chips */}
+      {isFiltered && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-slate-500">Filtered to:</span>
+          {dcFilter !== "ALL" && (
+            <button
+              type="button"
+              onClick={() => onFilterChange("ALL", categoryFilter)}
+              className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-[#1D4ED8] hover:bg-blue-100"
+            >
+              {dcFilter} <X className="h-3 w-3" />
+            </button>
+          )}
+          {categoryFilter !== "ALL" && (
+            <button
+              type="button"
+              onClick={() => onFilterChange(dcFilter, "ALL")}
+              className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-[#1D4ED8] hover:bg-blue-100"
+            >
+              {categoryFilter} <X className="h-3 w-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onFilterChange("ALL", "ALL")}
+            className="ml-1 font-medium text-slate-500 hover:text-[#0F172A] hover:underline"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {filterNote && (
         <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
@@ -219,7 +260,7 @@ export function TabUnitEconomics({
         </div>
       )}
 
-      {/* Flush 4-Metric Ledger Strip (Divided by Hairlines, Zero Pill Spam) */}
+      {/* Flush 4-Metric Ledger Strip */}
       <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
         <div className="lg:pr-6">
           <div className="text-xs font-medium text-slate-500">Gross Merchandise Sales</div>
@@ -238,15 +279,14 @@ export function TabUnitEconomics({
               {fmtUsd(kpis.active_cm2_usd)}
             </span>
             <span
-              className={`font-mono text-xs font-semibold tabular-nums ${
-                kpis.active_cm2_pct >= 10 ? "text-emerald-600" : "text-amber-700"
-              }`}
+              className={`font-mono text-xs font-semibold tabular-nums ${kpis.active_cm2_pct >= 10 ? "text-emerald-600" : "text-amber-700"
+                }`}
             >
               {fmtPct(kpis.active_cm2_pct)}
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            Shipping &amp; card fees estimated per item
+            Shipping &amp; payment fees modeled per item
           </div>
         </div>
 
@@ -266,17 +306,17 @@ export function TabUnitEconomics({
         </div>
 
         <div className="lg:pl-6">
-          <div className="text-xs font-medium text-slate-500">Split-Box Consolidation Upside</div>
+          <div className="text-xs font-medium text-slate-500">Split-Box Savings Potential</div>
           <div className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-emerald-600 tabular-nums">
             {fmtUsd(kpis.consolidation_savings_usd)}
           </div>
           <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {fmtInt(kpis.split_shipment_items)} items shipped in split boxes
+            {fmtInt(kpis.split_shipment_items)} items split across warehouses
           </div>
         </div>
       </div>
 
-      {/* Primary Workspace: Margin Bridge Chart + Interactive Lever Simulator */}
+      {/* Primary Workspace: Margin Bridge + Profit Lever Simulator */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <div className="mb-4 flex items-baseline justify-between">
@@ -325,7 +365,7 @@ export function TabUnitEconomics({
           </div>
         </div>
 
-        {/* Clean Inset Simulator Panel */}
+        {/* Clean 2-Lever Simulator with Scenario Presets */}
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[#0F172A]">Profit Lever Simulator</h2>
@@ -340,9 +380,29 @@ export function TabUnitEconomics({
               <RotateCcw className="h-3 w-3" /> Reset
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Test promo cuts &amp; shipping relief on {fmtUsd(kpis.settled_gmv_usd, 0)} settled sales.
-          </p>
+
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setDiscountPct(10);
+                setShipReliefUsd(0);
+              }}
+              className="rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50"
+            >
+              10% Promo Cliff
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDiscountPct(0);
+                setShipReliefUsd(2);
+              }}
+              className="rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50"
+            >
+              $2.00/item Ship Relief
+            </button>
+          </div>
 
           <div className="mt-5 space-y-5">
             <div>
@@ -363,7 +423,7 @@ export function TabUnitEconomics({
               />
               <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
                 <span>0%</span>
-                <span>10% (Unprofitable)</span>
+                <span>10% (Margin Cliff)</span>
                 <span>15%</span>
               </div>
             </div>
@@ -390,9 +450,8 @@ export function TabUnitEconomics({
               <div>
                 <div className="text-[11px] font-medium text-slate-500">Projected Profit</div>
                 <div
-                  className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
-                    whatIf.simCm2 >= 0 ? "text-[#0F172A]" : "text-red-600"
-                  }`}
+                  className={`mt-1 font-mono text-xl font-semibold tabular-nums ${whatIf.simCm2 >= 0 ? "text-[#0F172A]" : "text-red-600"
+                    }`}
                 >
                   {fmtUsd(whatIf.simCm2)}
                 </div>
@@ -403,13 +462,12 @@ export function TabUnitEconomics({
               <div>
                 <div className="text-[11px] font-medium text-slate-500">Net Change</div>
                 <div
-                  className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
-                    whatIf.delta > 0
-                      ? "text-emerald-600"
-                      : whatIf.delta < 0
-                        ? "text-red-600"
-                        : "text-slate-500"
-                  }`}
+                  className={`mt-1 font-mono text-xl font-semibold tabular-nums ${whatIf.delta > 0
+                    ? "text-emerald-600"
+                    : whatIf.delta < 0
+                      ? "text-red-600"
+                      : "text-slate-500"
+                    }`}
                 >
                   {whatIf.delta > 0 ? "+" : ""}
                   {fmtUsd(whatIf.delta)}
@@ -420,14 +478,14 @@ export function TabUnitEconomics({
 
             {whatIf.simCm2 < 0 && (
               <div className="border-l-2 border-red-600 bg-red-50/80 px-3 py-2 text-xs text-red-700">
-                A {discountPct.toFixed(1)}% storewide discount turns profit negative. Use targeted coupons in Experiments &amp; Promo AI instead.
+                A {discountPct.toFixed(1)}% blanket discount turns profit negative. Switch to targeted promos in Experiments &amp; AI.
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Sub-Tabbed Secondary Ledger (Replaces Endless Vertical Stack of Cards) */}
+      {/* Sub-Tabbed Secondary Ledger */}
       <div className="border-t border-slate-200 pt-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
           <div className="flex gap-6">
@@ -442,11 +500,10 @@ export function TabUnitEconomics({
                 key={sub.id}
                 type="button"
                 onClick={() => setDetailTab(sub.id)}
-                className={`-mb-px border-b-2 pb-3 text-[13px] font-medium transition-colors ${
-                  detailTab === sub.id
-                    ? "border-[#2563EB] text-[#0F172A]"
-                    : "border-transparent text-slate-500 hover:text-[#0F172A]"
-                }`}
+                className={`-mb-px border-b-2 pb-3 text-[13px] font-medium transition-colors ${detailTab === sub.id
+                  ? "border-[#2563EB] text-[#0F172A]"
+                  : "border-transparent text-slate-500 hover:text-[#0F172A]"
+                  }`}
               >
                 {sub.label}
               </button>
@@ -459,11 +516,11 @@ export function TabUnitEconomics({
             <div className="lg:col-span-5">
               <div className="mb-3 flex items-baseline justify-between">
                 <h3 className="text-sm font-semibold text-[#0F172A]">24-Month Margin % Trend</h3>
-                <span className="text-[11px] text-slate-500">Solid: Completed · Dashed: Est.</span>
+                <span className="text-[11px] text-slate-500">0% Breakeven dotted</span>
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
+                  <AreaChart
                     data={monthly_trend.slice(-24)}
                     margin={{ top: 8, right: 8, left: -8, bottom: 4 }}
                   >
@@ -482,6 +539,7 @@ export function TabUnitEconomics({
                       tickLine={false}
                       tickFormatter={(v: number) => `${v.toFixed(0)}%`}
                     />
+                    <ReferenceLine y={0} stroke="#DC2626" strokeDasharray="3 3" strokeOpacity={0.6} />
                     <Tooltip
                       labelFormatter={(l: string, payload) => {
                         const row = payload?.[0]?.payload as { is_full_month?: boolean } | undefined;
@@ -495,36 +553,59 @@ export function TabUnitEconomics({
                         fontSize: "12px",
                       }}
                     />
-                    <Line
-                      type="monotone"
-                      dataKey="settled_cm2_pct"
-                      name="Completed Profit %"
-                      stroke="#0F172A"
-                      strokeWidth={2}
-                      dot={false}
-                      isAnimationActive={false}
-                    />
-                    <Line
+                    <Area
                       type="monotone"
                       dataKey="proxy_cm2_pct"
                       name="Incl. In-Transit %"
                       stroke="#2563EB"
-                      strokeWidth={1.75}
+                      fill="#DBEAFE"
+                      fillOpacity={0.35}
+                      strokeWidth={1.5}
                       strokeDasharray="4 3"
                       dot={false}
                       isAnimationActive={false}
                     />
-                  </LineChart>
+                    <Area
+                      type="monotone"
+                      dataKey="settled_cm2_pct"
+                      name="Completed Profit %"
+                      stroke="#0F172A"
+                      fill="#E2E8F0"
+                      fillOpacity={0.35}
+                      strokeWidth={2}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              <div className="mb-3 flex items-baseline justify-between">
+              <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Highest Return Write-Offs (Warehouse × Category)
+                  Top Return Write-Offs (Click row to filter)
                 </h3>
-                <span className="text-xs text-slate-500">Top 8</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv(
+                      "marginlens_return_bleeders.csv",
+                      ["Warehouse", "Category", "Settled Items", "Return Rate %", "Return Loss USD", "Net Profit USD"],
+                      sortedBleeders.map((r) => [
+                        r.dc_name,
+                        r.category,
+                        r.settled_items,
+                        r.return_rate_pct,
+                        r.direct_return_writeoff_usd.toFixed(2),
+                        r.net_settled_cm2_usd.toFixed(2),
+                      ])
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-[#0F172A]"
+                >
+                  <Download className="h-3 w-3" /> Export CSV
+                </button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
@@ -532,14 +613,43 @@ export function TabUnitEconomics({
                     <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                       <th className="py-2 pr-3">Warehouse</th>
                       <th className="py-2 px-3">Category</th>
-                      <th className="py-2 px-3 text-right">Return Rate</th>
-                      <th className="py-2 px-3 text-right">Return Loss</th>
-                      <th className="py-2 pl-3 text-right">Net Profit</th>
+                      <th className="py-2 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => toggleBleedSort("return_rate_pct")}
+                          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                        >
+                          Return Rate <ArrowUpDown className="h-3 w-3" />
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => toggleBleedSort("direct_return_writeoff_usd")}
+                          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                        >
+                          Return Loss <ArrowUpDown className="h-3 w-3" />
+                        </button>
+                      </th>
+                      <th className="py-2 pl-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => toggleBleedSort("net_settled_cm2_usd")}
+                          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                        >
+                          Net Profit <ArrowUpDown className="h-3 w-3" />
+                        </button>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                    {return_pareto.slice(0, 8).map((r, i) => (
-                      <tr key={`${r.dc_name}-${r.category}-${i}`} className="hover:bg-slate-50/80">
+                    {sortedBleeders.slice(0, 8).map((r, i) => (
+                      <tr
+                        key={`${r.dc_name}-${r.category}-${i}`}
+                        onClick={() => onFilterChange(r.dc_name, r.category)}
+                        title="Click to filter dashboard to this Warehouse & Category"
+                        className="cursor-pointer transition-colors hover:bg-blue-50/60"
+                      >
                         <td className="py-2.5 pr-3 font-sans font-medium text-[#0F172A]">
                           {r.dc_name}
                         </td>
@@ -551,9 +661,8 @@ export function TabUnitEconomics({
                           {fmtUsd(r.direct_return_writeoff_usd)}
                         </td>
                         <td
-                          className={`py-2.5 pl-3 text-right font-medium ${
-                            r.net_settled_cm2_usd >= 0 ? "text-emerald-600" : "text-red-600"
-                          }`}
+                          className={`py-2.5 pl-3 text-right font-medium ${r.net_settled_cm2_usd >= 0 ? "text-emerald-600" : "text-red-600"
+                            }`}
                         >
                           {fmtUsd(r.net_settled_cm2_usd)}
                         </td>
@@ -677,10 +786,10 @@ export function TabUnitEconomics({
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-4">
               <h3 className="text-sm font-semibold text-[#0F172A]">
-                Brazil Carrier SLA Benchmark (Olist · BRL)
+                Brazil Carrier SLA (Olist · BRL)
               </h3>
               <p className="text-xs leading-relaxed text-slate-500">
-                Separate external dataset measuring real shipping fees in Brazilian Reais and how late delivery damages review scores.
+                Real Brazilian logistics fees &amp; late-delivery review drop across {fmtInt(olist.summary.total_orders)} orders.
               </p>
               <div className="divide-y divide-slate-200 border-y border-slate-200 text-xs">
                 <div className="flex justify-between py-2.5">

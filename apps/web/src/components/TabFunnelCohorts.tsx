@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -12,56 +12,89 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ArrowUpDown, Download } from "lucide-react";
 import type { FunnelCohortsPayload } from "@/types/marginlens";
-import { fmtInt, fmtPct, fmtUsd } from "@/lib/format";
+import { downloadCsv, fmtInt, fmtPct, fmtUsd } from "@/lib/format";
 
 interface Props {
   data: FunnelCohortsPayload;
 }
 
+type CatSortKey = "view_sessions" | "view_to_cart_pct" | "overall_conv_pct" | "total_purchase_gmv_usd";
+
 export function TabFunnelCohorts({ data }: Props) {
   const { rees46_funnel, thelook_cohorts } = data;
   const s = rees46_funnel.summary;
+  const [catSort, setCatSort] = useState<{ key: CatSortKey; asc: boolean }>({
+    key: "total_purchase_gmv_usd",
+    asc: false,
+  });
 
   const funnelStages = useMemo(
     () => [
-      { stage: "Human Store Visits", count: s.total_sessions, pct: 100.0, accent: false },
+      {
+        stage: "Human Store Visits",
+        count: s.total_sessions,
+        pct: 100.0,
+        stepNote: null as string | null,
+        accent: false,
+      },
       {
         stage: "Viewed a Product",
         count: s.view_sessions,
         pct: (s.view_sessions / s.total_sessions) * 100,
+        stepNote: `${((s.view_sessions / s.total_sessions) * 100).toFixed(1)}% of visits`,
         accent: false,
       },
       {
         stage: "Added to Cart",
         count: s.cart_after_view_sessions,
         pct: (s.cart_after_view_sessions / s.total_sessions) * 100,
+        stepNote: `${fmtPct(s.view_to_cart_pct)} of viewers`,
         accent: false,
       },
       {
         stage: "Bought After Cart",
         count: s.purchase_after_cart_sessions,
         pct: (s.purchase_after_cart_sessions / s.total_sessions) * 100,
+        stepNote: `${fmtPct(s.cart_to_purchase_pct)} of carts`,
         accent: false,
       },
       {
-        stage: "1-Click Instant Buy (Skipped Cart)",
+        stage: "1-Click Instant Buy (No Cart)",
         count: s.express_purchase_sessions,
         pct: (s.express_purchase_sessions / s.total_sessions) * 100,
+        stepNote: `${fmtPct(s.express_share_of_purchases_pct)} of all buys`,
         accent: true,
       },
     ],
     [s]
   );
 
+  const sortedCategories = useMemo(() => {
+    const copy = [...rees46_funnel.by_category];
+    copy.sort((a, b) => {
+      const diff = a[catSort.key] - b[catSort.key];
+      return catSort.asc ? diff : -diff;
+    });
+    return copy;
+  }, [rees46_funnel.by_category, catSort]);
+
+  function toggleCatSort(key: CatSortKey) {
+    setCatSort((prev) => ({ key, asc: prev.key === key ? !prev.asc : false }));
+  }
+
   const cohortMatrixRows = useMemo(() => {
-    const byMonth = new Map<string, { cohortUsers: number; cells: Record<number, number> }>();
+    const byMonth = new Map<
+      string,
+      { cohortUsers: number; cells: Record<number, { pct: number; active: number }> }
+    >();
     for (const c of thelook_cohorts.heatmap_cells) {
       if (!byMonth.has(c.cohort_month)) {
         byMonth.set(c.cohort_month, { cohortUsers: c.cohort_users, cells: {} });
       }
       const entry = byMonth.get(c.cohort_month)!;
-      entry.cells[c.month_offset] = c.retention_pct;
+      entry.cells[c.month_offset] = { pct: c.retention_pct, active: c.active_users };
     }
     return Array.from(byMonth.entries()).map(([month, info]) => ({
       month,
@@ -96,7 +129,7 @@ export function TabFunnelCohorts({ data }: Props) {
             {fmtPct(s.view_to_cart_pct)}
           </div>
           <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {(100 - s.view_to_cart_pct).toFixed(1)}% leave before adding to cart
+            {(100 - s.view_to_cart_pct).toFixed(1)}% drop off before cart
           </div>
         </div>
         <div className="lg:px-6">
@@ -114,23 +147,30 @@ export function TabFunnelCohorts({ data }: Props) {
             {fmtPct(s.overall_conversion_pct)}
           </div>
           <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {fmtPct(s.express_share_of_purchases_pct)} via 1-Click Buy · {fmtUsd(s.total_purchase_gmv_usd, 0)}
+            {fmtPct(s.express_share_of_purchases_pct)} 1-Click · {fmtUsd(s.total_purchase_gmv_usd, 0)}
           </div>
         </div>
       </div>
 
-      {/* Funnel Progression + Hourly Store Visits */}
+      {/* Funnel Progression + Hourly Visits */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="text-sm font-semibold text-[#0F172A]">Checkout Funnel Progression</h2>
-            <span className="text-xs text-slate-500">3M Clickstream Events</span>
+            <span className="text-xs text-slate-500">REES46 · 3M Events</span>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {funnelStages.map((st) => (
               <div key={st.stage}>
-                <div className="mb-1.5 flex justify-between text-xs">
-                  <span className="font-medium text-[#0F172A]">{st.stage}</span>
+                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                  <span className="font-medium text-[#0F172A]">
+                    {st.stage}
+                    {st.stepNote && (
+                      <span className="ml-2 text-[11px] font-normal text-slate-400">
+                        · {st.stepNote}
+                      </span>
+                    )}
+                  </span>
                   <span className="font-mono text-slate-600 tabular-nums">
                     {fmtInt(st.count)} ({fmtPct(st.pct)})
                   </span>
@@ -149,9 +189,9 @@ export function TabFunnelCohorts({ data }: Props) {
         <div className="lg:col-span-6">
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="text-sm font-semibold text-[#0F172A]">48-Hour Store Traffic vs Buyers</h2>
-            <span className="text-xs text-slate-500">Store Clock (UTC)</span>
+            <span className="text-xs text-slate-500">UTC Clock</span>
           </div>
-          <div className="h-56 w-full">
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={rees46_funnel.by_hour_utc}
@@ -200,26 +240,79 @@ export function TabFunnelCohorts({ data }: Props) {
         </div>
       </div>
 
-      {/* Category Conversion Ledger */}
+      {/* Sortable Category Conversion Ledger + CSV Export */}
       <div className="border-t border-slate-200 pt-7">
-        <h2 className="mb-3 text-sm font-semibold text-[#0F172A]">
-          Conversion by Product Category
-        </h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[#0F172A]">Conversion by Product Category</h2>
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                "marginlens_funnel_categories.csv",
+                ["Category", "View Sessions", "View to Cart %", "Cart to Buy %", "1-Click Buys", "Total Conv %", "GMV USD"],
+                sortedCategories.map((c) => [
+                  c.category_l1,
+                  c.view_sessions,
+                  c.view_to_cart_pct,
+                  c.cart_to_purchase_pct,
+                  c.express_purchase_sessions,
+                  c.overall_conv_pct,
+                  c.total_purchase_gmv_usd.toFixed(2),
+                ])
+              )
+            }
+            className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-[#0F172A]"
+          >
+            <Download className="h-3 w-3" /> Export CSV
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                 <th className="py-2 pr-3">Category</th>
-                <th className="py-2 px-3 text-right">Product Views</th>
-                <th className="py-2 px-3 text-right">View → Cart</th>
+                <th className="py-2 px-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => toggleCatSort("view_sessions")}
+                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                  >
+                    Product Views <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="py-2 px-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => toggleCatSort("view_to_cart_pct")}
+                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                  >
+                    View → Cart <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
                 <th className="py-2 px-3 text-right">Cart → Buy</th>
                 <th className="py-2 px-3 text-right">1-Click Buys</th>
-                <th className="py-2 px-3 text-right">Total Conv</th>
-                <th className="py-2 pl-3 text-right">Sales Volume</th>
+                <th className="py-2 px-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => toggleCatSort("overall_conv_pct")}
+                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                  >
+                    Total Conv <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="py-2 pl-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => toggleCatSort("total_purchase_gmv_usd")}
+                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                  >
+                    Sales Volume <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-              {rees46_funnel.by_category.map((c) => (
+              {sortedCategories.map((c) => (
                 <tr key={c.category_l1} className="hover:bg-slate-50/80">
                   <td className="py-2.5 pr-3 font-sans font-medium capitalize text-[#0F172A]">
                     {c.category_l1}
@@ -289,9 +382,12 @@ export function TabFunnelCohorts({ data }: Props) {
         </div>
 
         <div className="lg:col-span-7">
-          <h3 className="mb-3 text-sm font-semibold text-[#0F172A]">
-            Monthly Acquisition Retention Grid (Month 0 to +6)
-          </h3>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
+              Acquisition Retention Matrix (Month 0 to +6)
+            </h3>
+            <span className="text-xs text-slate-500">Hover cell for active count</span>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
@@ -313,16 +409,21 @@ export function TabFunnelCohorts({ data }: Props) {
                       {fmtInt(row.cohortUsers)}
                     </td>
                     {[0, 1, 2, 3, 4, 5, 6].map((m) => {
-                      const val = row.cells[m];
+                      const cell = row.cells[m];
                       return (
                         <td key={m} className="p-0.5 text-center">
                           <span
+                            title={
+                              cell
+                                ? `${cell.active.toLocaleString("en-US")} / ${row.cohortUsers.toLocaleString("en-US")} active in Month +${m}`
+                                : "Not yet matured"
+                            }
                             className={`inline-block w-full rounded px-1.5 py-1 text-[11px] ${heatCellClass(
-                              val,
+                              cell?.pct,
                               m
                             )}`}
                           >
-                            {val !== undefined ? `${val.toFixed(1)}%` : "—"}
+                            {cell !== undefined ? `${cell.pct.toFixed(1)}%` : "—"}
                           </span>
                         </td>
                       );

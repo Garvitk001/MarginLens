@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { AlertTriangle, ArrowUpDown, Check, CheckCircle2, Copy, Download, RefreshCw } from "lucide-react";
 import type { DataProvenanceMode, RootCauseBundle } from "@/types/marginlens";
-import { fmtBps, fmtInt, fmtPct, fmtPp } from "@/lib/format";
+import { downloadCsv, fmtBps, fmtInt, fmtPct, fmtPp } from "@/lib/format";
 import { runRootCauseBrief } from "@/lib/api";
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   provenance: DataProvenanceMode;
 }
 
+type RcSortKey = "rate_effect_bps" | "mix_effect_bps" | "total_effect_bps";
+
 const DIM_LABELS: Record<string, string> = {
   category: "Product Category",
   dc_name: "Fulfillment Warehouse",
@@ -21,6 +23,10 @@ const DIM_LABELS: Record<string, string> = {
   customer_state: "Customer State (Brazil)",
   category_english: "Product Category (Brazil)",
 };
+
+function cleanArrows(text: string): string {
+  return text.replaceAll("->", "→");
+}
 
 export function TabRootCause({
   initialBundle,
@@ -38,6 +44,10 @@ export function TabRootCause({
   const [copied, setCopied] = useState<boolean>(false);
   const [note, setNote] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [rcSort, setRcSort] = useState<{ key: RcSortKey; asc: boolean }>({
+    key: "total_effect_bps",
+    asc: true,
+  });
 
   function handleDatasetChange(nextDs: "thelook" | "olist") {
     setDatasetId(nextDs);
@@ -75,18 +85,31 @@ export function TabRootCause({
 
   const { report, brief } = bundle;
 
+  const sortedSegments = useMemo(() => {
+    const copy = [...report.all_segments];
+    copy.sort((a, b) => {
+      const diff = a[rcSort.key] - b[rcSort.key];
+      return rcSort.asc ? diff : -diff;
+    });
+    return copy;
+  }, [report.all_segments, rcSort]);
+
+  function toggleRcSort(key: RcSortKey) {
+    setRcSort((prev) => ({ key, asc: prev.key === key ? !prev.asc : true }));
+  }
+
   async function handleCopyMemo() {
     const lines = [
-      `*${brief.headline}*`,
+      `*${cleanArrows(brief.headline)}*`,
       "",
       "*What Happened*",
-      ...brief.executive_summary.map((s) => `• ${s}`),
+      ...brief.executive_summary.map((s) => `• ${cleanArrows(s)}`),
       "",
       "*Key Drivers*",
-      ...brief.top_drivers_narrative.map((s) => `• ${s}`),
+      ...brief.top_drivers_narrative.map((s) => `• ${cleanArrows(s)}`),
       "",
       "*Recommended Actions*",
-      ...brief.recommended_actions.map((s) => `• ${s}`),
+      ...brief.recommended_actions.map((s) => `• ${cleanArrows(s)}`),
       "",
       `Audit Hash: ${brief.filter_hash} (100% Reconciled)`,
     ].join("\n");
@@ -98,6 +121,7 @@ export function TabRootCause({
       // Clipboard blocked in restricted browser contexts
     }
   }
+
   const maxAbsPp = Math.max(
     0.05,
     ...report.all_segments.slice(0, 20).map((s) => Math.abs(s.total_effect_bps / 100))
@@ -105,7 +129,7 @@ export function TabRootCause({
 
   return (
     <div className="space-y-8">
-      {/* Clean Horizontal Query Toolbar */}
+      {/* Horizontal Query Toolbar */}
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5">
         <div className="flex flex-wrap items-end gap-3">
           <div>
@@ -220,7 +244,7 @@ export function TabRootCause({
         </div>
       )}
 
-      {/* Flush Consistent-Unit Decomposition Strip (All Percentage Points First) */}
+      {/* Flush Consistent-Unit Decomposition Strip */}
       <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
         <div className="lg:pr-6">
           <div className="text-xs font-medium text-slate-500">Period Comparison</div>
@@ -248,7 +272,7 @@ export function TabRootCause({
             {fmtPp(report.total_rate_effect_bps)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            Actual margin shift inside segments
+            Margin shift inside segments
           </div>
         </div>
 
@@ -263,17 +287,15 @@ export function TabRootCause({
         </div>
       </div>
 
-      {/* Editorial Document Memo + Consistent Attribution Table */}
+      {/* Editorial Document Memo + Sortable Attribution Ledger */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left: Notion/Linear Editorial Memo */}
         <article className="rounded-lg border border-slate-200 bg-slate-50/50 p-6 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <h2 className="text-sm font-semibold text-[#0F172A]">Monday Executive Memo</h2>
             <div className="flex items-center gap-3">
               <span
-                className={`inline-flex items-center gap-1 text-xs font-medium ${
-                  brief.verification_passed ? "text-emerald-700" : "text-red-600"
-                }`}
+                className={`inline-flex items-center gap-1 text-xs font-medium ${brief.verification_passed ? "text-emerald-700" : "text-red-600"
+                  }`}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {brief.verification_passed ? "Verified" : "Failed"}
@@ -290,7 +312,7 @@ export function TabRootCause({
           </div>
 
           <h3 className="mt-4 text-[15px] font-semibold leading-snug text-[#0F172A]">
-            {brief.headline}
+            {cleanArrows(brief.headline)}
           </h3>
 
           <div className="mt-5 space-y-5 text-[13px] leading-relaxed text-slate-700">
@@ -300,7 +322,7 @@ export function TabRootCause({
               </h4>
               <ul className="list-disc space-y-1.5 pl-4">
                 {brief.executive_summary.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i}>{cleanArrows(line)}</li>
                 ))}
               </ul>
             </div>
@@ -311,7 +333,7 @@ export function TabRootCause({
               </h4>
               <ul className="list-disc space-y-1.5 pl-4">
                 {brief.top_drivers_narrative.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i}>{cleanArrows(line)}</li>
                 ))}
               </ul>
             </div>
@@ -322,7 +344,7 @@ export function TabRootCause({
               </h4>
               <ul className="list-disc space-y-1.5 pl-4 text-[#0F172A]">
                 {brief.recommended_actions.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i}>{cleanArrows(line)}</li>
                 ))}
               </ul>
             </div>
@@ -333,15 +355,31 @@ export function TabRootCause({
           </div>
         </article>
 
-        {/* Right: Single-Unit Consistent Attribution Ledger */}
         <div className="lg:col-span-7">
-          <div className="mb-3 flex items-baseline justify-between">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[#0F172A]">
               Attribution by {DIM_LABELS[report.dimension] ?? report.dimension}
             </h2>
-            <span className="text-xs text-slate-500">
-              All impact columns in percentage points (pp)
-            </span>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `marginlens_rca_${report.dataset_id}_${report.dimension}.csv`,
+                  ["Segment", "Prev Rate %", "Curr Rate %", "Rate Impact pp", "Mix+Int pp", "Total Impact pp"],
+                  sortedSegments.map((s) => [
+                    s.segment,
+                    s.prev_rate_pct,
+                    s.curr_rate_pct,
+                    (s.rate_effect_bps / 100).toFixed(3),
+                    ((s.mix_effect_bps + s.interaction_effect_bps) / 100).toFixed(3),
+                    (s.total_effect_bps / 100).toFixed(3),
+                  ])
+                )
+              }
+              className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-[#0F172A]"
+            >
+              <Download className="h-3 w-3" /> Export CSV
+            </button>
           </div>
 
           <div className="max-h-[540px] overflow-auto">
@@ -350,19 +388,43 @@ export function TabRootCause({
                 <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                   <th className="py-2 pr-3">{DIM_LABELS[report.dimension] ?? report.dimension}</th>
                   <th className="py-2 px-2 text-right">Prev → Curr</th>
-                  <th className="py-2 px-2 text-right">Rate (pp)</th>
-                  <th className="py-2 px-2 text-right">Mix (pp)</th>
-                  <th className="py-2 pl-2 text-right">Net Impact</th>
+                  <th className="py-2 px-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => toggleRcSort("rate_effect_bps")}
+                      className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                    >
+                      Rate (pp) <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="py-2 px-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => toggleRcSort("mix_effect_bps")}
+                      className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                    >
+                      Mix (pp) <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="py-2 pl-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => toggleRcSort("total_effect_bps")}
+                      className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+                    >
+                      Net Impact <ArrowUpDown className="h-3 w-3" />
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                {report.all_segments.slice(0, 20).map((s) => {
+                {sortedSegments.slice(0, 20).map((s) => {
                   const netPp = s.total_effect_bps / 100;
                   const barPct = Math.min(100, (Math.abs(netPp) / maxAbsPp) * 100);
                   return (
                     <tr
                       key={s.segment}
-                      title={`${fmtBps(s.total_effect_bps)} | Share ${s.prev_share_pct.toFixed(1)}% -> ${s.curr_share_pct.toFixed(1)}%`}
+                      title={`${fmtBps(s.total_effect_bps)} | Volume: ${fmtInt(s.curr_denominator)} | Share ${s.prev_share_pct.toFixed(1)}% → ${s.curr_share_pct.toFixed(1)}%`}
                       className="hover:bg-slate-50/80"
                     >
                       <td className="py-2.5 pr-3 font-sans">
@@ -385,9 +447,8 @@ export function TabRootCause({
                         {fmtPp(s.mix_effect_bps + s.interaction_effect_bps)}
                       </td>
                       <td
-                        className={`py-2.5 pl-2 text-right font-semibold ${
-                          netPp >= 0 ? "text-emerald-600" : "text-red-600"
-                        }`}
+                        className={`py-2.5 pl-2 text-right font-semibold ${netPp >= 0 ? "text-emerald-600" : "text-red-600"
+                          }`}
                       >
                         {fmtPp(s.total_effect_bps)}
                       </td>

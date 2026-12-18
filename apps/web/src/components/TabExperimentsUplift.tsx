@@ -277,6 +277,45 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                   p={fmtPval(activeExperiment.final_primary.p_value_welch)}
                 </span>
               </div>
+              {(() => {
+                const fp = activeExperiment.final_primary;
+                const maxBound = Math.max(
+                  Math.abs(fp.ci_95_low),
+                  Math.abs(fp.ci_95_high),
+                  1e-6
+                );
+                const toPct = (v: number) => 50 + (v / (maxBound * 1.15)) * 45;
+                const leftPct = Math.max(5, Math.min(95, toPct(fp.ci_95_low)));
+                const rightPct = Math.max(5, Math.min(95, toPct(fp.ci_95_high)));
+                const dotPct = Math.max(5, Math.min(95, toPct(fp.absolute_lift)));
+                const crossesZero = fp.ci_95_low <= 0 && fp.ci_95_high >= 0;
+                return (
+                  <div className="mt-2 ml-auto w-56">
+                    <div className="relative h-3 w-full rounded bg-white/80 ring-1 ring-slate-200">
+                      <div className="absolute inset-y-0 left-1/2 w-px bg-slate-400" />
+                      <div
+                        className={`absolute top-1.5 h-0.5 ${
+                          crossesZero ? "bg-amber-600" : fp.absolute_lift >= 0 ? "bg-emerald-600" : "bg-red-600"
+                        }`}
+                        style={{
+                          left: `${Math.min(leftPct, rightPct)}%`,
+                          width: `${Math.max(2, Math.abs(rightPct - leftPct))}%`,
+                        }}
+                      />
+                      <div
+                        className={`absolute top-1 h-1.5 w-1.5 -translate-x-1/2 rounded-full ${
+                          crossesZero ? "bg-amber-600" : fp.absolute_lift >= 0 ? "bg-emerald-600" : "bg-red-600"
+                        }`}
+                        style={{ left: `${dotPct}%` }}
+                      />
+                    </div>
+                    <div className="mt-0.5 flex justify-between font-mono text-[10px] text-slate-500 tabular-nums">
+                      <span>95% CI [{fmtMetricDelta(fp.ci_95_low)}</span>
+                      <span>{fmtMetricDelta(fp.ci_95_high)}]</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div className="text-right font-mono text-sm font-semibold text-red-700">
