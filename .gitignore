@@ -1,0 +1,33 @@
+# Raw & generated data artifacts (never commit large datasets)
+data/raw/
+data/parquet/
+data/*.duckdb
+data/*.duckdb.wal
+data/marts/*.parquet
+
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets & environment variables
+.env
+.env.local
+
+# Node / Next.js
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/tsconfig.tsbuildinfo
+apps/web/next-env.d.ts
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/

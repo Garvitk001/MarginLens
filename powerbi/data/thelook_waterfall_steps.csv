@@ -1,0 +1,8 @@
+step_order,step_name,step_type
+1,01_Settled_GMV,Gross
+2,02_Return_Rev_Loss,Deduction
+3,03_Effective_COGS,Deduction
+4,04_Outbound_Shipping,Deduction
+5,05_Reverse_Shipping,Deduction
+6,06_Pack_and_PG_Fees,Deduction
+7,07_Net_CM2,Total

@@ -1,0 +1,6 @@
+split_dc_count,is_multi_item_order,settled_orders,settled_items,avg_items_per_order,settled_gmv_usd,avg_outbound_ship_per_order_usd,avg_outbound_ship_per_item_usd,settled_shipping_usd,settled_cm2_usd,consolidation_savings_potential_usd
+1,false,30627,30627,1.0,1846165.6,8.96,8.96,352856.92,81892.27,0.0
+1,true,1039,2111,2.03,119550.76,8.97,4.42,12124.83,15567.94,0.0
+2,true,8507,17881,2.1,1054066.24,17.92,8.52,196746.3,49460.43,76211.97
+3,true,2595,8758,3.37,528212.85,26.87,7.96,89443.58,35692.45,46478.67
+4,true,1116,4464,4.0,265095.03,36.01,9.0,50814.69,18016.6,30136.37

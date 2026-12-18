@@ -1,0 +1,50 @@
+{
+  "thelook": {
+    "settled_gmv_usd": 3813090.48,
+    "return_rev_loss_usd": 1097306.74,
+    "settled_net_rev_usd": 2715783.74,
+    "settled_cogs_usd": 1648364.64,
+    "settled_cm1_usd": 1067419.1,
+    "outbound_shipping_usd": 546179.32,
+    "reverse_shipping_usd": 155806.99,
+    "settled_fulfill_pg_usd": 164803.09,
+    "settled_cm2_usd": 200629.7,
+    "settled_cm2_pct": 5.26,
+    "proxy_cm2_usd": 1284123.83,
+    "proxy_cm2_pct": 18.16,
+    "proxy_cm2_stress_usd": 583605.92,
+    "proxy_cm2_stress_pct": 8.26,
+    "latest_mom_cm2_bps": 103.1,
+    "whatif_10pct_discount_cm2_usd": -70948.67,
+    "whatif_2usd_ship_relief_cm2_usd": 328311.7,
+    "multi_dc_split_item_pct": 48.72,
+    "split_dc_consolidation_savings_usd": 152827.01,
+    "pareto_top20_writeoff_share_pct": 48.43,
+    "cohort_weighted_retention": {
+      "M0": 100.0,
+      "M1": 5.37,
+      "M2": 2.91,
+      "M3": 2.61
+    }
+  },
+  "rees46": {
+    "clean_sessions": 667503,
+    "view_sessions": 667331,
+    "cart_after_view_sessions": 23998,
+    "purchase_after_cart_sessions": 12964,
+    "express_purchase_sessions": 24835,
+    "total_purchasing_sessions": 37988,
+    "view_to_cart_pct": 3.6,
+    "cart_to_purchase_pct": 54.02,
+    "overall_session_conv_pct": 5.69,
+    "gmv_usd": 13280084.32
+  },
+  "olist": {
+    "total_orders": 99441,
+    "delivered_gmv_brl": 13221498.11,
+    "delivered_freight_brl": 2202965.54,
+    "freight_pct_of_gmv": 16.66,
+    "ontime_low_review_pct": 11.32,
+    "late_low_review_pct": 61.32
+  }
+}

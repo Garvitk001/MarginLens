@@ -1,0 +1,216 @@
+// ============================================================================
+// MarginLens — Production Power BI DAX Measures Library
+// Domain Isolation Rule: Never create relationship arrows between thelook_*,
+// rees46_*, and olist_* tables. Each page/section binds strictly to its domain.
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// 1. THELOOK UNIT ECONOMICS & MARGIN WATERFALL (Page 1)
+// ----------------------------------------------------------------------------
+Settled GMV ($) =
+SUM(thelook_mart_unit_economics[settled_gmv_usd])
+
+Settled Net Revenue ($) =
+SUM(thelook_mart_unit_economics[settled_net_rev_usd])
+
+Return Revenue Loss ($) =
+[Settled GMV ($)] - [Settled Net Revenue ($)]
+
+Effective COGS ($) =
+SUM(thelook_mart_unit_economics[settled_cogs_usd])
+
+CM1 Gross Margin ($) =
+SUM(thelook_mart_unit_economics[settled_cm1_usd])
+
+Outbound Shipping Modeled ($) =
+SUM(thelook_mart_unit_economics[settled_ship_out_usd])
+
+Reverse Shipping Modeled ($) =
+SUM(thelook_mart_unit_economics[settled_ship_ret_usd])
+
+Pack & PG Fees Modeled ($) =
+SUM(thelook_mart_unit_economics[settled_fulfill_pg_usd])
+
+Net Settled CM2 ($) =
+SUM(thelook_mart_unit_economics[settled_cm2_usd])
+
+Net Settled CM2 (%) =
+DIVIDE([Net Settled CM2 ($)], [Settled GMV ($)], 0)
+
+Delivered-Proxy CM2 ($) =
+SUM(thelook_mart_unit_economics[proxy_cm2_usd])
+
+Delivered-Proxy CM2 (%) =
+DIVIDE([Delivered-Proxy CM2 ($)], SUM(thelook_mart_unit_economics[proxy_gmv_usd]), 0)
+
+Heavy-Freight Stress CM2 (%) =
+DIVIDE(SUM(thelook_mart_unit_economics[proxy_cm2_stress_usd]), SUM(thelook_mart_unit_economics[proxy_gmv_usd]), 0)
+
+// IMPORTANT: Always use thelook_dim_date[year_month] on visual axes and filter to full months for MoM
+MoM CM2 Margin (bps) =
+VAR CurrentCM2Pct =
+    CALCULATE(
+        [Net Settled CM2 (%)],
+        thelook_mart_unit_economics[is_full_month] = TRUE()
+    )
+VAR PrevCM2Pct =
+    CALCULATE(
+        [Net Settled CM2 (%)],
+        thelook_mart_unit_economics[is_full_month] = TRUE(),
+        DATEADD(thelook_dim_date[date_key], -1, MONTH)
+    )
+RETURN
+IF(
+    NOT ISBLANK(PrevCM2Pct) && NOT ISBLANK(CurrentCM2Pct),
+    (CurrentCM2Pct - PrevCM2Pct) * 10000,
+    BLANK()
+)
+
+// Waterfall Bridge Value (use with disconnected table thelook_waterfall_steps[step_name])
+Waterfall Bridge Value ($) =
+SWITCH(
+    SELECTEDVALUE(thelook_waterfall_steps[step_order]),
+    1, [Settled GMV ($)],
+    2, -[Return Revenue Loss ($)],
+    3, -[Effective COGS ($)],
+    4, -[Outbound Shipping Modeled ($)],
+    5, -[Reverse Shipping Modeled ($)],
+    6, -[Pack & PG Fees Modeled ($)],
+    7, [Net Settled CM2 ($)],
+    BLANK()
+)
+
+// What-If Parameters (Create numeric parameters in Power BI Modeling tab):
+//   WhatIf_Discount_Pct: 0.00 to 0.30, step 0.01 (default 0.00)
+//   WhatIf_Ship_Relief_Per_Item: 0.00 to 5.00, step 0.25 (default 0.00)
+What-If Simulated CM2 ($) =
+VAR DiscRate = SELECTEDVALUE('WhatIf_Discount_Pct'[WhatIf_Discount_Pct Value], 0)
+VAR ShipRelief = SELECTEDVALUE('WhatIf_Ship_Relief_Per_Item'[WhatIf_Ship_Relief_Per_Item Value], 0)
+VAR ItemCount = SUM(thelook_mart_unit_economics[settled_items])
+VAR TotalShipCost = [Outbound Shipping Modeled ($)] + [Reverse Shipping Modeled ($)]
+VAR CappedShipRelief = MIN(TotalShipCost, ItemCount * ShipRelief)
+RETURN
+([Settled Net Revenue ($)] * (1 - DiscRate))
+    - [Effective COGS ($)]
+    - TotalShipCost
+    - [Pack & PG Fees Modeled ($)]
+    + CappedShipRelief
+
+What-If Simulated CM2 (%) =
+DIVIDE([What-If Simulated CM2 ($)], [Settled GMV ($)], 0)
+
+
+// ----------------------------------------------------------------------------
+// 2. REES46 REAL CLICKSTREAM FUNNEL & THELOOK 90-DAY COHORTS (Page 2)
+// ----------------------------------------------------------------------------
+REES46 Clean Sessions =
+SUM(rees46_funnel_category[total_sessions])
+
+REES46 View Sessions =
+SUM(rees46_funnel_category[view_sessions])
+
+REES46 Cart After View =
+SUM(rees46_funnel_category[cart_after_view_sessions])
+
+REES46 Purchase After Cart =
+SUM(rees46_funnel_category[purchase_after_cart_sessions])
+
+REES46 Express Purchases =
+SUM(rees46_funnel_category[express_purchase_sessions])
+
+REES46 View to Cart (%) =
+DIVIDE([REES46 Cart After View], [REES46 View Sessions], 0)
+
+REES46 Cart to Purchase (%) =
+DIVIDE([REES46 Purchase After Cart], [REES46 Cart After View], 0)
+
+REES46 Overall Session Conversion (%) =
+DIVIDE(SUM(rees46_funnel_category[total_purchasing_sessions]), [REES46 Clean Sessions], 0)
+
+Cohort Weighted Retention (%) =
+IF(
+    HASONEVALUE(thelook_mart_cohorts_90d[month_offset]),
+    CALCULATE(
+        DIVIDE(
+            SUM(thelook_mart_cohorts_90d[active_users]),
+            SUM(thelook_mart_cohorts_90d[cohort_users]),
+            0
+        ),
+        thelook_mart_cohorts_90d[is_maturity_eligible] = TRUE()
+    ),
+    BLANK()
+)
+
+
+// ----------------------------------------------------------------------------
+// 3. RETURN ABUSE 80/20 PARETO, SPLIT-DC & OLIST REAL LOGISTICS (Page 3)
+// ----------------------------------------------------------------------------
+Return Rate (%) =
+DIVIDE(
+    SUM(thelook_mart_return_pareto[returned_items]),
+    SUM(thelook_mart_return_pareto[settled_items]),
+    0
+)
+
+Return Direct Write-Off ($) =
+SUM(thelook_mart_return_pareto[direct_return_writeoff_usd])
+
+Pareto Cumulative Return Write-Off (%) =
+VAR CurrentWriteOff = [Return Direct Write-Off ($)]
+VAR TotalWriteOff =
+    CALCULATE(
+        [Return Direct Write-Off ($)],
+        ALLSELECTED(thelook_mart_return_pareto)
+    )
+VAR RunningWriteOff =
+    SUMX(
+        FILTER(
+            ALLSELECTED(thelook_mart_return_pareto),
+            [Return Direct Write-Off ($)] >= CurrentWriteOff
+        ),
+        [Return Direct Write-Off ($)]
+    )
+RETURN
+DIVIDE(RunningWriteOff, TotalWriteOff, 0)
+
+Split-DC Multi-Warehouse Share (%) =
+VAR MultiItems =
+    CALCULATE(
+        SUM(thelook_split_dc_summary[settled_items]),
+        thelook_split_dc_summary[split_dc_count] > 1
+    )
+RETURN
+DIVIDE(MultiItems, SUM(thelook_split_dc_summary[settled_items]), 0)
+
+Split-DC Consolidation Savings ($) =
+SUM(thelook_split_dc_summary[consolidation_savings_potential_usd])
+
+Olist Real Orders (Additive) =
+SUM(olist_mart_orders_sla[order_count])
+
+Olist Real Freight (% of GMV) =
+DIVIDE(
+    SUM(olist_mart_unit_logistics[total_freight_brl]),
+    SUM(olist_mart_unit_logistics[gmv_brl]),
+    0
+)
+
+Olist On-Time Low Review (%) =
+CALCULATE(
+    DIVIDE(
+        SUM(olist_mart_unit_logistics[low_review_items]),
+        SUM(olist_mart_unit_logistics[item_count]),
+        0
+    ),
+    olist_mart_unit_logistics[is_late_delivery] = FALSE()
+)
+
+Olist Late Delivery Low Review (%) =
+CALCULATE(
+    DIVIDE(
+        SUM(olist_mart_unit_logistics[low_review_items]),
+        SUM(olist_mart_unit_logistics[item_count]),
+        0
+    ),
+    olist_mart_unit_logistics[is_late_delivery] = TRUE()
+)

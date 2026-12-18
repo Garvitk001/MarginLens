@@ -1,0 +1,1 @@
+"""MarginLens FastAPI backend package."""

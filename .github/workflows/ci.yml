@@ -1,0 +1,44 @@
+name: MarginLens CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  python-core-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python package and test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Run repository, BI, statistical & ML unit tests
+        run: |
+          pytest -v tests/test_phase3_bi.py tests/test_phase4_stats_ml.py
+          pytest -v tests/test_etl_qa.py -k "not parquet_files and not phase1_schema"
+          pytest -v tests/test_phase5_root_cause_api.py -k "zero_denominator"
+
+  nextjs-frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install npm dependencies
+        run: npm ci
+      - name: TypeScript strict schema & snapshot parity check
+        run: npx tsc --noEmit
+      - name: Next.js production build
+        run: npm run build

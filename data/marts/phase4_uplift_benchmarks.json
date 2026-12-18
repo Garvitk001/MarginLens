@@ -1,0 +1,514 @@
+[
+  {
+    "dataset_name": "Hillstrom Real RCT (Mens E-Mail, Spend $)",
+    "model_type": "dr_learner",
+    "n_users": 42613,
+    "treatment_rate_pct": 50.0,
+    "positivity_overlap_pct": 100.0,
+    "qini_auuc": -0.027269,
+    "placebo_refit_auuc": 0.001468,
+    "placebo_null_std": 0.034613,
+    "signal_to_noise_z": -0.79,
+    "placebo_passed": true,
+    "heterogeneity_detected": false,
+    "contact_cost_per_user": 0.7,
+    "optimal_target_pct": 100,
+    "optimal_net_margin": 2975.54,
+    "blanket_net_margin": 2975.54,
+    "incremental_gain_vs_blanket": 0.0,
+    "buckets": [
+      {
+        "bucket": "Persuadables",
+        "users": 12784,
+        "share_pct": 30.0,
+        "mean_predicted_cate": 2.2456,
+        "observed_control_mean": 0.8127,
+        "observed_treatment_mean": 1.6252,
+        "observed_uplift": 0.8125
+      },
+      {
+        "bucket": "Sure Things",
+        "users": 4252,
+        "share_pct": 9.98,
+        "mean_predicted_cate": 0.402,
+        "observed_control_mean": 1.0223,
+        "observed_treatment_mean": 2.1196,
+        "observed_uplift": 1.0973
+      },
+      {
+        "bucket": "Lost Causes",
+        "users": 19183,
+        "share_pct": 45.02,
+        "mean_predicted_cate": 0.4503,
+        "observed_control_mean": 0.4403,
+        "observed_treatment_mean": 1.0869,
+        "observed_uplift": 0.6466
+      },
+      {
+        "bucket": "Sleeping Dogs",
+        "users": 6394,
+        "share_pct": 15.0,
+        "mean_predicted_cate": -1.1072,
+        "observed_control_mean": 0.7228,
+        "observed_treatment_mean": 1.5619,
+        "observed_uplift": 0.8391
+      }
+    ],
+    "qini_curve": [
+      {
+        "decile_pct": 10,
+        "targeted_users": 4261,
+        "qini_incremental_value": 2331.37,
+        "targeted_net_margin": -651.33,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 20,
+        "targeted_users": 8522,
+        "qini_incremental_value": 5152.14,
+        "targeted_net_margin": -813.26,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 30,
+        "targeted_users": 12783,
+        "qini_incremental_value": 9967.05,
+        "targeted_net_margin": 1018.95,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 40,
+        "targeted_users": 17045,
+        "qini_incremental_value": 10684.88,
+        "targeted_net_margin": -1246.62,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 50,
+        "targeted_users": 21306,
+        "qini_incremental_value": 13933.53,
+        "targeted_net_margin": -980.67,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 60,
+        "targeted_users": 25567,
+        "qini_incremental_value": 19081.59,
+        "targeted_net_margin": 1184.69,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 70,
+        "targeted_users": 29829,
+        "qini_incremental_value": 20539.14,
+        "targeted_net_margin": -341.16,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 80,
+        "targeted_users": 34090,
+        "qini_incremental_value": 25915.85,
+        "targeted_net_margin": 2052.85,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 90,
+        "targeted_users": 38351,
+        "qini_incremental_value": 26808.27,
+        "targeted_net_margin": -37.43,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 100,
+        "targeted_users": 42613,
+        "qini_incremental_value": 32804.64,
+        "targeted_net_margin": 2975.54,
+        "blanket_net_margin": 2975.54
+      }
+    ]
+  },
+  {
+    "dataset_name": "Hillstrom Real RCT (Mens E-Mail, Spend $)",
+    "model_type": "t_learner",
+    "n_users": 42613,
+    "treatment_rate_pct": 50.0,
+    "positivity_overlap_pct": 100.0,
+    "qini_auuc": 0.011547,
+    "placebo_refit_auuc": -0.007886,
+    "placebo_null_std": 0.030988,
+    "signal_to_noise_z": 0.37,
+    "placebo_passed": true,
+    "heterogeneity_detected": false,
+    "contact_cost_per_user": 0.7,
+    "optimal_target_pct": 70,
+    "optimal_net_margin": 6173.82,
+    "blanket_net_margin": 2975.54,
+    "incremental_gain_vs_blanket": 3198.28,
+    "buckets": [
+      {
+        "bucket": "Persuadables",
+        "users": 12784,
+        "share_pct": 30.0,
+        "mean_predicted_cate": 2.2123,
+        "observed_control_mean": 0.9889,
+        "observed_treatment_mean": 1.6023,
+        "observed_uplift": 0.6134
+      },
+      {
+        "bucket": "Sure Things",
+        "users": 4111,
+        "share_pct": 9.65,
+        "mean_predicted_cate": 0.3638,
+        "observed_control_mean": 0.9902,
+        "observed_treatment_mean": 2.7672,
+        "observed_uplift": 1.777
+      },
+      {
+        "bucket": "Lost Causes",
+        "users": 19326,
+        "share_pct": 45.35,
+        "mean_predicted_cate": 0.4554,
+        "observed_control_mean": 0.3623,
+        "observed_treatment_mean": 1.1233,
+        "observed_uplift": 0.761
+      },
+      {
+        "bucket": "Sleeping Dogs",
+        "users": 6392,
+        "share_pct": 15.0,
+        "mean_predicted_cate": -0.9703,
+        "observed_control_mean": 0.64,
+        "observed_treatment_mean": 1.0997,
+        "observed_uplift": 0.4597
+      }
+    ],
+    "qini_curve": [
+      {
+        "decile_pct": 10,
+        "targeted_users": 4261,
+        "qini_incremental_value": 3528.82,
+        "targeted_net_margin": 546.12,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 20,
+        "targeted_users": 8522,
+        "qini_incremental_value": 8047.27,
+        "targeted_net_margin": 2081.87,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 30,
+        "targeted_users": 12783,
+        "qini_incremental_value": 7649.0,
+        "targeted_net_margin": -1299.1,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 40,
+        "targeted_users": 17045,
+        "qini_incremental_value": 8805.6,
+        "targeted_net_margin": -3125.9,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 50,
+        "targeted_users": 21306,
+        "qini_incremental_value": 14204.22,
+        "targeted_net_margin": -709.98,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 60,
+        "targeted_users": 25567,
+        "qini_incremental_value": 23808.9,
+        "targeted_net_margin": 5912.0,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 70,
+        "targeted_users": 29829,
+        "qini_incremental_value": 27054.12,
+        "targeted_net_margin": 6173.82,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 80,
+        "targeted_users": 34090,
+        "qini_incremental_value": 29334.16,
+        "targeted_net_margin": 5471.16,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 90,
+        "targeted_users": 38351,
+        "qini_incremental_value": 30720.16,
+        "targeted_net_margin": 3874.46,
+        "blanket_net_margin": 2975.54
+      },
+      {
+        "decile_pct": 100,
+        "targeted_users": 42613,
+        "qini_incremental_value": 32804.64,
+        "targeted_net_margin": 2975.54,
+        "blanket_net_margin": 2975.54
+      }
+    ]
+  },
+  {
+    "dataset_name": "Criteo Real RCT (250K Sample, Visit Value $25)",
+    "model_type": "dr_learner",
+    "n_users": 250000,
+    "treatment_rate_pct": 85.03,
+    "positivity_overlap_pct": 100.0,
+    "qini_auuc": 0.093499,
+    "placebo_refit_auuc": 0.023694,
+    "placebo_null_std": 0.012687,
+    "signal_to_noise_z": 7.37,
+    "placebo_passed": true,
+    "heterogeneity_detected": true,
+    "contact_cost_per_user": 0.35,
+    "optimal_target_pct": 10,
+    "optimal_net_margin": 44555.08,
+    "blanket_net_margin": -11233.56,
+    "incremental_gain_vs_blanket": 55788.64,
+    "buckets": [
+      {
+        "bucket": "Persuadables",
+        "users": 29257,
+        "share_pct": 11.7,
+        "mean_predicted_cate": 1.5968,
+        "observed_control_mean": 5.2435,
+        "observed_treatment_mean": 6.3828,
+        "observed_uplift": 1.1394
+      },
+      {
+        "bucket": "Sure Things",
+        "users": 31828,
+        "share_pct": 12.73,
+        "mean_predicted_cate": 0.1339,
+        "observed_control_mean": 1.4757,
+        "observed_treatment_mean": 1.9215,
+        "observed_uplift": 0.4458
+      },
+      {
+        "bucket": "Lost Causes",
+        "users": 182783,
+        "share_pct": 73.11,
+        "mean_predicted_cate": 0.0379,
+        "observed_control_mean": 0.0768,
+        "observed_treatment_mean": 0.0903,
+        "observed_uplift": 0.0135
+      },
+      {
+        "bucket": "Sleeping Dogs",
+        "users": 6132,
+        "share_pct": 2.45,
+        "mean_predicted_cate": -0.8357,
+        "observed_control_mean": 5.2319,
+        "observed_treatment_mean": 6.83,
+        "observed_uplift": 1.598
+      }
+    ],
+    "qini_curve": [
+      {
+        "decile_pct": 10,
+        "targeted_users": 25000,
+        "qini_incremental_value": 53305.08,
+        "targeted_net_margin": 44555.08,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 20,
+        "targeted_users": 50000,
+        "qini_incremental_value": 58596.68,
+        "targeted_net_margin": 41096.68,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 30,
+        "targeted_users": 75000,
+        "qini_incremental_value": 63938.32,
+        "targeted_net_margin": 37688.32,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 40,
+        "targeted_users": 100000,
+        "qini_incremental_value": 63384.29,
+        "targeted_net_margin": 28384.29,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 50,
+        "targeted_users": 125000,
+        "qini_incremental_value": 63447.45,
+        "targeted_net_margin": 19697.45,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 60,
+        "targeted_users": 150000,
+        "qini_incremental_value": 64705.65,
+        "targeted_net_margin": 12205.65,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 70,
+        "targeted_users": 175000,
+        "qini_incremental_value": 65642.45,
+        "targeted_net_margin": 4392.45,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 80,
+        "targeted_users": 200000,
+        "qini_incremental_value": 65635.3,
+        "targeted_net_margin": -4364.7,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 90,
+        "targeted_users": 225000,
+        "qini_incremental_value": 66711.7,
+        "targeted_net_margin": -12038.3,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 100,
+        "targeted_users": 250000,
+        "qini_incremental_value": 76266.44,
+        "targeted_net_margin": -11233.56,
+        "blanket_net_margin": -11233.56
+      }
+    ]
+  },
+  {
+    "dataset_name": "Criteo Real RCT (250K Sample, Visit Value $25)",
+    "model_type": "t_learner",
+    "n_users": 250000,
+    "treatment_rate_pct": 85.03,
+    "positivity_overlap_pct": 100.0,
+    "qini_auuc": 0.090503,
+    "placebo_refit_auuc": 0.016209,
+    "placebo_null_std": 0.015516,
+    "signal_to_noise_z": 5.83,
+    "placebo_passed": true,
+    "heterogeneity_detected": true,
+    "contact_cost_per_user": 0.35,
+    "optimal_target_pct": 20,
+    "optimal_net_margin": 43373.97,
+    "blanket_net_margin": -11233.56,
+    "incremental_gain_vs_blanket": 54607.53,
+    "buckets": [
+      {
+        "bucket": "Persuadables",
+        "users": 35134,
+        "share_pct": 14.05,
+        "mean_predicted_cate": 1.6508,
+        "observed_control_mean": 4.4897,
+        "observed_treatment_mean": 5.668,
+        "observed_uplift": 1.1783
+      },
+      {
+        "bucket": "Sure Things",
+        "users": 14679,
+        "share_pct": 5.87,
+        "mean_predicted_cate": 0.1367,
+        "observed_control_mean": 1.449,
+        "observed_treatment_mean": 1.8796,
+        "observed_uplift": 0.4307
+      },
+      {
+        "bucket": "Lost Causes",
+        "users": 155685,
+        "share_pct": 62.27,
+        "mean_predicted_cate": 0.0231,
+        "observed_control_mean": 0.0637,
+        "observed_treatment_mean": 0.077,
+        "observed_uplift": 0.0133
+      },
+      {
+        "bucket": "Sleeping Dogs",
+        "users": 44502,
+        "share_pct": 17.8,
+        "mean_predicted_cate": -0.2368,
+        "observed_control_mean": 1.2316,
+        "observed_treatment_mean": 1.5289,
+        "observed_uplift": 0.2974
+      }
+    ],
+    "qini_curve": [
+      {
+        "decile_pct": 10,
+        "targeted_users": 25000,
+        "qini_incremental_value": 51363.48,
+        "targeted_net_margin": 42613.48,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 20,
+        "targeted_users": 50000,
+        "qini_incremental_value": 60873.97,
+        "targeted_net_margin": 43373.97,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 30,
+        "targeted_users": 75000,
+        "qini_incremental_value": 62376.1,
+        "targeted_net_margin": 36126.1,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 40,
+        "targeted_users": 100000,
+        "qini_incremental_value": 63525.12,
+        "targeted_net_margin": 28525.12,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 50,
+        "targeted_users": 125000,
+        "qini_incremental_value": 64056.68,
+        "targeted_net_margin": 20306.68,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 60,
+        "targeted_users": 150000,
+        "qini_incremental_value": 64192.19,
+        "targeted_net_margin": 11692.19,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 70,
+        "targeted_users": 175000,
+        "qini_incremental_value": 64327.7,
+        "targeted_net_margin": 3077.7,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 80,
+        "targeted_users": 200000,
+        "qini_incremental_value": 64071.52,
+        "targeted_net_margin": -5928.48,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 90,
+        "targeted_users": 225000,
+        "qini_incremental_value": 64633.5,
+        "targeted_net_margin": -14116.5,
+        "blanket_net_margin": -11233.56
+      },
+      {
+        "decile_pct": 100,
+        "targeted_users": 250000,
+        "qini_incremental_value": 76266.44,
+        "targeted_net_margin": -11233.56,
+        "blanket_net_margin": -11233.56
+      }
+    ]
+  }
+]

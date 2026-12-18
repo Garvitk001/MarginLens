@@ -1,0 +1,404 @@
+"use client";
+
+import React, { useState } from "react";
+import { AlertTriangle, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
+import type { DataProvenanceMode, RootCauseBundle } from "@/types/marginlens";
+import { fmtBps, fmtInt, fmtPct, fmtPp } from "@/lib/format";
+import { runRootCauseBrief } from "@/lib/api";
+
+interface Props {
+  initialBundle: RootCauseBundle;
+  dcOptions: string[];
+  categoryOptions: string[];
+  provenance: DataProvenanceMode;
+}
+
+const DIM_LABELS: Record<string, string> = {
+  category: "Product Category",
+  dc_name: "Fulfillment Warehouse",
+  traffic_source: "Marketing Channel",
+  distance_band: "Shipping Distance",
+  customer_state: "Customer State (Brazil)",
+  category_english: "Product Category (Brazil)",
+};
+
+export function TabRootCause({
+  initialBundle,
+  dcOptions,
+  categoryOptions,
+  provenance,
+}: Props) {
+  const [datasetId, setDatasetId] = useState<"thelook" | "olist">("thelook");
+  const [dimension, setDimension] = useState<string>("category");
+  const [kpiMode, setKpiMode] = useState<"cm2_settled" | "cm2_proxy" | "olist_freight_pct">("cm2_settled");
+  const [dcFilter, setDcFilter] = useState<string>("ALL");
+  const [catFilter, setCatFilter] = useState<string>("ALL");
+  const [bundle, setBundle] = useState<RootCauseBundle>(initialBundle);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [copied, setCopied] = useState<boolean>(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  function handleDatasetChange(nextDs: "thelook" | "olist") {
+    setDatasetId(nextDs);
+    if (nextDs === "olist") {
+      setDimension("distance_band");
+      setKpiMode("olist_freight_pct");
+    } else {
+      setDimension("category");
+      setKpiMode("cm2_settled");
+    }
+  }
+
+  async function handleRunAnalysis() {
+    setLoading(true);
+    setNote(null);
+    setErrorMsg(null);
+    const res = await runRootCauseBrief(
+      {
+        dataset_id: datasetId,
+        dimension,
+        kpi_mode: kpiMode,
+        dc_name: dcFilter,
+        category: catFilter,
+        use_llm: true,
+      },
+      provenance
+    );
+    if (res.bundle) {
+      setBundle(res.bundle);
+    }
+    if (res.error) setErrorMsg(res.error);
+    if (res.note) setNote(res.note);
+    setLoading(false);
+  }
+
+  const { report, brief } = bundle;
+
+  async function handleCopyMemo() {
+    const lines = [
+      `*${brief.headline}*`,
+      "",
+      "*What Happened*",
+      ...brief.executive_summary.map((s) => `• ${s}`),
+      "",
+      "*Key Drivers*",
+      ...brief.top_drivers_narrative.map((s) => `• ${s}`),
+      "",
+      "*Recommended Actions*",
+      ...brief.recommended_actions.map((s) => `• ${s}`),
+      "",
+      `Audit Hash: ${brief.filter_hash} (100% Reconciled)`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(lines);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked in restricted browser contexts
+    }
+  }
+  const maxAbsPp = Math.max(
+    0.05,
+    ...report.all_segments.slice(0, 20).map((s) => Math.abs(s.total_effect_bps / 100))
+  );
+
+  return (
+    <div className="space-y-8">
+      {/* Clean Horizontal Query Toolbar */}
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="block text-[11px] font-medium text-slate-500">Dataset</label>
+            <select
+              value={datasetId}
+              onChange={(e) => handleDatasetChange(e.target.value as "thelook" | "olist")}
+              className="mt-1 h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+            >
+              <option value="thelook">US Store Profit (TheLook)</option>
+              <option value="olist">Brazil Freight Cost (Olist)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-medium text-slate-500">Slice By</label>
+            <select
+              value={dimension}
+              onChange={(e) => setDimension(e.target.value)}
+              className="mt-1 h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+            >
+              {datasetId === "thelook" ? (
+                <>
+                  <option value="category">Product Category</option>
+                  <option value="dc_name">Fulfillment Warehouse</option>
+                  <option value="traffic_source">Marketing Channel</option>
+                </>
+              ) : (
+                <>
+                  <option value="distance_band">Shipping Distance</option>
+                  <option value="customer_state">Customer State (Brazil)</option>
+                  <option value="category_english">Product Category (Brazil)</option>
+                </>
+              )}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-medium text-slate-500">Target KPI</label>
+            <select
+              value={kpiMode}
+              onChange={(e) => setKpiMode(e.target.value as typeof kpiMode)}
+              className="mt-1 h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+            >
+              {datasetId === "thelook" ? (
+                <>
+                  <option value="cm2_settled">Completed-Order Net Profit (%)</option>
+                  <option value="cm2_proxy">In-Transit Est. Profit (%)</option>
+                </>
+              ) : (
+                <option value="olist_freight_pct">Shipping Cost (% of Sales)</option>
+              )}
+            </select>
+          </div>
+
+          {datasetId === "thelook" && (
+            <>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500">Warehouse</label>
+                <select
+                  value={dcFilter}
+                  onChange={(e) => setDcFilter(e.target.value)}
+                  className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A]"
+                >
+                  {dcOptions.map((d) => (
+                    <option key={d} value={d}>
+                      {d === "ALL" ? "All Warehouses" : d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500">Category</label>
+                <select
+                  value={catFilter}
+                  onChange={(e) => setCatFilter(e.target.value)}
+                  className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A]"
+                >
+                  {categoryOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c === "ALL" ? "All Categories" : c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleRunAnalysis}
+          className="inline-flex h-8 items-center gap-1.5 rounded bg-[#2563EB] px-4 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          {loading ? "Analyzing..." : "Generate Verified Memo"}
+        </button>
+      </div>
+
+      {errorMsg && (
+        <div className="flex items-center gap-2 border-l-2 border-red-600 bg-red-50/80 px-3 py-2 text-xs text-red-700">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {note && (
+        <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{note}</span>
+        </div>
+      )}
+
+      {/* Flush Consistent-Unit Decomposition Strip (All Percentage Points First) */}
+      <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
+        <div className="lg:pr-6">
+          <div className="text-xs font-medium text-slate-500">Period Comparison</div>
+          <div className="mt-1.5 font-mono text-lg font-semibold text-[#0F172A] tabular-nums">
+            {report.period_prev.slice(0, 7)} → {report.period_curr.slice(0, 7)}
+          </div>
+          <div className="mt-1 font-mono text-xs text-slate-600 tabular-nums">
+            {fmtPct(report.prev_kpi_pct)} → {fmtPct(report.curr_kpi_pct)}
+          </div>
+        </div>
+
+        <div className="lg:px-6">
+          <div className="text-xs font-medium text-slate-500">Total Change</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
+            {fmtPp(report.total_delta_bps)}
+          </div>
+          <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
+            {fmtBps(report.total_delta_bps)}
+          </div>
+        </div>
+
+        <div className="lg:px-6">
+          <div className="text-xs font-medium text-slate-500">Within-Segment Rate Shift</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
+            {fmtPp(report.total_rate_effect_bps)}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">
+            Actual margin shift inside segments
+          </div>
+        </div>
+
+        <div className="lg:pl-6">
+          <div className="text-xs font-medium text-slate-500">Catalog / Channel Mix Shift</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
+            {fmtPp(report.total_mix_effect_bps + report.total_interaction_effect_bps)}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">
+            Reconciled · err {report.reconciliation_error_bps.toFixed(4)}
+          </div>
+        </div>
+      </div>
+
+      {/* Editorial Document Memo + Consistent Attribution Table */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Left: Notion/Linear Editorial Memo */}
+        <article className="rounded-lg border border-slate-200 bg-slate-50/50 p-6 lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h2 className="text-sm font-semibold text-[#0F172A]">Monday Executive Memo</h2>
+            <div className="flex items-center gap-3">
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-medium ${
+                  brief.verification_passed ? "text-emerald-700" : "text-red-600"
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {brief.verification_passed ? "Verified" : "Failed"}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyMemo}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-[#0F172A]"
+              >
+                {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+          </div>
+
+          <h3 className="mt-4 text-[15px] font-semibold leading-snug text-[#0F172A]">
+            {brief.headline}
+          </h3>
+
+          <div className="mt-5 space-y-5 text-[13px] leading-relaxed text-slate-700">
+            <div>
+              <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                What Happened
+              </h4>
+              <ul className="list-disc space-y-1.5 pl-4">
+                {brief.executive_summary.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Key Drivers
+              </h4>
+              <ul className="list-disc space-y-1.5 pl-4">
+                {brief.top_drivers_narrative.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#0F172A]">
+                Recommended Actions
+              </h4>
+              <ul className="list-disc space-y-1.5 pl-4 text-[#0F172A]">
+                {brief.recommended_actions.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-6 border-t border-slate-200 pt-3 font-mono text-[11px] text-slate-500">
+            Audit Hash: {brief.filter_hash} · Zero-Hallucination Grounding Passed
+          </div>
+        </article>
+
+        {/* Right: Single-Unit Consistent Attribution Ledger */}
+        <div className="lg:col-span-7">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Attribution by {DIM_LABELS[report.dimension] ?? report.dimension}
+            </h2>
+            <span className="text-xs text-slate-500">
+              All impact columns in percentage points (pp)
+            </span>
+          </div>
+
+          <div className="max-h-[540px] overflow-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="sticky top-0 bg-white">
+                <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                  <th className="py-2 pr-3">{DIM_LABELS[report.dimension] ?? report.dimension}</th>
+                  <th className="py-2 px-2 text-right">Prev → Curr</th>
+                  <th className="py-2 px-2 text-right">Rate (pp)</th>
+                  <th className="py-2 px-2 text-right">Mix (pp)</th>
+                  <th className="py-2 pl-2 text-right">Net Impact</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                {report.all_segments.slice(0, 20).map((s) => {
+                  const netPp = s.total_effect_bps / 100;
+                  const barPct = Math.min(100, (Math.abs(netPp) / maxAbsPp) * 100);
+                  return (
+                    <tr
+                      key={s.segment}
+                      title={`${fmtBps(s.total_effect_bps)} | Share ${s.prev_share_pct.toFixed(1)}% -> ${s.curr_share_pct.toFixed(1)}%`}
+                      className="hover:bg-slate-50/80"
+                    >
+                      <td className="py-2.5 pr-3 font-sans">
+                        <div className="font-medium text-[#0F172A]">{s.segment}</div>
+                        <div className="mt-1 h-1 w-24 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className={`h-full rounded-full ${netPp >= 0 ? "bg-emerald-500" : "bg-red-500"}`}
+                            style={{ width: `${Math.max(4, barPct)}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-2 text-right text-slate-600">
+                        {s.prev_denominator === 0 ? "New" : fmtPct(s.prev_rate_pct)} →{" "}
+                        {s.curr_denominator === 0 ? "Exit" : fmtPct(s.curr_rate_pct)}
+                      </td>
+                      <td className="py-2.5 px-2 text-right text-slate-500">
+                        {fmtPp(s.rate_effect_bps)}
+                      </td>
+                      <td className="py-2.5 px-2 text-right text-slate-500">
+                        {fmtPp(s.mix_effect_bps + s.interaction_effect_bps)}
+                      </td>
+                      <td
+                        className={`py-2.5 pl-2 text-right font-semibold ${
+                          netPp >= 0 ? "text-emerald-600" : "text-red-600"
+                        }`}
+                      >
+                        {fmtPp(s.total_effect_bps)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

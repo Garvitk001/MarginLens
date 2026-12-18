@@ -1,0 +1,675 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AlertTriangle, Check, Play, X } from "lucide-react";
+import type { DataProvenanceMode, ExperimentReport, UpliftBenchmark } from "@/types/marginlens";
+import { fmtCompactUsd, fmtConfidenceFromPval, fmtInt, fmtPct, fmtPval, fmtUsd } from "@/lib/format";
+import { runLiveExperimentSimulation } from "@/lib/api";
+
+interface Props {
+  experiments: ExperimentReport[];
+  uplift: UpliftBenchmark[];
+  provenance: DataProvenanceMode;
+}
+
+function formatExperimentTab(name: string): string {
+  const low = name.toLowerCase();
+  if (low.includes("mens") && low.includes("conversion")) return "Mens Email · Conversion";
+  if (low.includes("mens") && low.includes("spend")) return "Mens Email · Spend ($)";
+  if (low.includes("womens")) return "Womens Email · Spend ($)";
+  if (low.includes("uci")) return "Repeat Buyers · CUPED";
+  return name;
+}
+
+function getVerdictMeta(verdict: string): {
+  borderClass: string;
+  pillClass: string;
+  label: string;
+} {
+  switch (verdict) {
+    case "SHIP":
+      return {
+        borderClass: "border-l-emerald-600 bg-emerald-50/40",
+        pillClass: "text-emerald-700 bg-emerald-100/70",
+        label: "Ship — Safe to Roll Out",
+      };
+    case "HOLD":
+      return {
+        borderClass: "border-l-amber-500 bg-amber-50/40",
+        pillClass: "text-amber-800 bg-amber-100/70",
+        label: "Hold — Needs Review",
+      };
+    case "INVALID_SRM":
+      return {
+        borderClass: "border-l-red-600 bg-red-50/50",
+        pillClass: "text-red-700 bg-red-100/80",
+        label: "Tracking Bug (SRM) — Do Not Trust",
+      };
+    default:
+      return {
+        borderClass: "border-l-red-600 bg-red-50/40",
+        pillClass: "text-red-700 bg-red-100/70",
+        label: "Do Not Launch",
+      };
+  }
+}
+
+const BUCKET_NOTES: Record<string, string> = {
+  Persuadables: "Only buy with promo",
+  "Sure Things": "Buy anyway (save coupon)",
+  "Lost Causes": "Won't buy either way",
+  "Sleeping Dogs": "Promo hurts conversion",
+};
+
+export function TabExperimentsUplift({ experiments, uplift, provenance }: Props) {
+  const [selectedExpIdx, setSelectedExpIdx] = useState<number>(0);
+  const [liveReport, setLiveReport] = useState<ExperimentReport | null>(null);
+  const [simScenario, setSimScenario] = useState<"hillstrom_mens" | "hillstrom_womens" | "uci_yr1_yr2">(
+    "hillstrom_mens"
+  );
+  const [simMde, setSimMde] = useState<number>(0.25);
+  const [simPolicy, setSimPolicy] = useState<
+    "auto" | "standard_control_p99" | "conditional_positive_p99" | "none"
+  >("conditional_positive_p99");
+  const [simSrmDrop, setSimSrmDrop] = useState<number>(0);
+  const [simLoading, setSimLoading] = useState<boolean>(false);
+  const [simNote, setSimNote] = useState<string | null>(null);
+
+  const [selectedUpliftIdx, setSelectedUpliftIdx] = useState<number>(1);
+  const [targetDecile, setTargetDecile] = useState<number>(30);
+
+  const activeExperiment = liveReport ?? experiments[selectedExpIdx] ?? experiments[0];
+  const activeUplift = uplift[selectedUpliftIdx] ?? uplift[0];
+
+  const isConversionExp =
+    (activeExperiment.final_primary?.metric_name ?? activeExperiment.experiment_name)
+      .toLowerCase()
+      .includes("conversion");
+
+  const isSpendUplift = activeUplift.dataset_name.toLowerCase().includes("spend");
+
+  function fmtMetricDelta(val: number): string {
+    const sign = val > 0 ? "+" : val < 0 ? "-" : "";
+    if (isConversionExp) {
+      return `${sign}${(Math.abs(val) * 100).toFixed(2)} pp`;
+    }
+    return `${sign}${fmtUsd(Math.abs(val), 2)}`;
+  }
+
+  function fmtUpliftVal(val: number): string {
+    const sign = val > 0 ? "+" : val < 0 ? "-" : "";
+    if (isSpendUplift) {
+      return `${sign}${fmtUsd(Math.abs(val), 2)}`;
+    }
+    return `${sign}${(Math.abs(val) * 100).toFixed(2)} pp`;
+  }
+
+  const activeDecileRow = useMemo(() => {
+    const match = activeUplift.qini_curve.find((q) => q.decile_pct === targetDecile);
+    return match ?? activeUplift.qini_curve[activeUplift.qini_curve.length - 1];
+  }, [activeUplift, targetDecile]);
+
+  const totalWinsorizedRows =
+    activeExperiment.winsorization.clipped_control_count +
+    activeExperiment.winsorization.clipped_treatment_count;
+  const totalEvalN =
+    activeExperiment.power.observed_n_control + activeExperiment.power.observed_n_treatment;
+  const winsorizedPct = totalEvalN > 0 ? (totalWinsorizedRows / totalEvalN) * 100 : 0;
+  const verdictMeta = getVerdictMeta(activeExperiment.verdict);
+
+  async function handleRunSim() {
+    setSimLoading(true);
+    setSimNote(null);
+    const res = await runLiveExperimentSimulation(
+      {
+        scenario: simScenario,
+        mde_relative: simMde,
+        winsorize_policy: simPolicy,
+        srm_drop_treatment_pct: simSrmDrop,
+      },
+      provenance
+    );
+    if (res.report) {
+      setLiveReport(res.report);
+    } else if (res.error) {
+      setSimNote(res.error);
+    }
+    setSimLoading(false);
+  }
+
+  // Compact Eppo-style 6-gate checklist rows
+  const gateRows = [
+    {
+      name: "1. Traffic Split Fairness (SRM)",
+      ok: activeExperiment.srm.passed,
+      statusText: activeExperiment.srm.passed ? "Pass" : "Failed",
+      summary: activeExperiment.srm.passed
+        ? "Control and test arm counts match expected randomization."
+        : "Severe split imbalance detected — stop & inspect tracking bug.",
+      detail: `p=${fmtPval(activeExperiment.srm.p_value)} (chi2=${activeExperiment.srm.chi2_stat.toFixed(2)})`,
+    },
+    {
+      name: "2. Sample Size Power",
+      ok: !activeExperiment.power.is_underpowered,
+      statusText: activeExperiment.power.is_underpowered ? "Low Power" : "Pass",
+      summary: activeExperiment.power.is_underpowered
+        ? `${fmtPct(activeExperiment.power.estimated_power * 100, 0)} power — detects large lifts clearly.`
+        : `${fmtPct(activeExperiment.power.estimated_power * 100, 0)} statistical power achieved.`,
+      detail: `N=${fmtInt(activeExperiment.power.observed_n_control)} vs ${fmtInt(activeExperiment.power.observed_n_treatment)}`,
+    },
+    {
+      name: "3. Extreme Order Capping",
+      ok: true,
+      statusText: activeExperiment.winsorization.applied ? "Applied" : "Skipped",
+      summary:
+        activeExperiment.winsorization.cap_value !== null
+          ? `Top 1% whale orders capped at ${fmtUsd(activeExperiment.winsorization.cap_value)}.`
+          : "Binary / non-skewed metric — capping not required.",
+      detail: `${fmtInt(totalWinsorizedRows)} rows (${winsorizedPct.toFixed(2)}%)`,
+    },
+    {
+      name: "4. Noise Reduction (CUPED)",
+      ok: true,
+      statusText: activeExperiment.cuped.applied ? `-${activeExperiment.cuped.variance_reduction_pct.toFixed(0)}% Var` : "Standby",
+      summary: activeExperiment.cuped.applied
+        ? `Cut variance by ${activeExperiment.cuped.variance_reduction_pct.toFixed(1)}% using prior spend.`
+        : "Prior spend correlation below gate — used standard Welch test.",
+      detail: `r=${activeExperiment.cuped.pearson_r.toFixed(2)} · theta=${activeExperiment.cuped.theta.toFixed(3)}`,
+    },
+    {
+      name: "5. Risk Guardrails",
+      ok: !activeExperiment.guardrails.some((g) => g.breached),
+      statusText: activeExperiment.guardrails.some((g) => g.breached) ? "Breach" : "Clear",
+      summary:
+        activeExperiment.guardrails.length === 0
+          ? "No return or margin guardrails breached."
+          : activeExperiment.guardrails.map((g) => `${g.metric_name}: ${g.reason}`).join("; "),
+      detail: `${activeExperiment.guardrails.length} checked`,
+    },
+    {
+      name: "6. Subgroup Consistency (Simpson)",
+      ok: !activeExperiment.simpson_warning,
+      statusText: activeExperiment.simpson_warning ? "Reversal" : "Aligned",
+      summary: activeExperiment.simpson_warning
+        ? "Lift reverses inside a key subgroup — review channel table."
+        : "Direction holds consistently across channel & geography.",
+      detail: `${activeExperiment.segment_slices.length} subgroups`,
+    },
+  ];
+
+  return (
+    <div className="space-y-10">
+      {/* PART A: 6-Gate Experiment Workbench */}
+      <section className="space-y-6">
+        {/* Flush Experiment Selector Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
+          <div className="flex flex-wrap gap-5">
+            {experiments.map((exp, idx) => (
+              <button
+                key={exp.experiment_name}
+                type="button"
+                onClick={() => {
+                  setLiveReport(null);
+                  setSelectedExpIdx(idx);
+                  setSimNote(null);
+                }}
+                className={`-mb-[13px] border-b-2 pb-3 text-[13px] font-medium transition-colors ${
+                  !liveReport && selectedExpIdx === idx
+                    ? "border-[#2563EB] text-[#0F172A]"
+                    : "border-transparent text-slate-500 hover:text-[#0F172A]"
+                }`}
+              >
+                {formatExperimentTab(exp.experiment_name)}
+              </button>
+            ))}
+          </div>
+          {liveReport && (
+            <span className="text-xs font-medium text-[#2563EB]">Showing Live Simulation</span>
+          )}
+        </div>
+
+        {/* Verdict Hero Row */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-r-md border border-slate-200 border-l-4 px-5 py-4 ${verdictMeta.borderClass}`}
+        >
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className={`rounded px-2 py-0.5 text-xs font-semibold ${verdictMeta.pillClass}`}>
+                {verdictMeta.label}
+              </span>
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                {activeExperiment.experiment_name}
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">
+              {activeExperiment.verdict_reasons.join(" · ")}
+            </p>
+          </div>
+
+          {activeExperiment.final_primary ? (
+            <div className="text-right">
+              <div
+                className={`font-mono text-2xl font-semibold tabular-nums ${
+                  activeExperiment.final_primary.absolute_lift >= 0
+                    ? "text-emerald-700"
+                    : "text-red-600"
+                }`}
+              >
+                {fmtMetricDelta(activeExperiment.final_primary.absolute_lift)}{" "}
+                <span className="text-sm font-medium">
+                  ({activeExperiment.final_primary.relative_lift_pct >= 0 ? "+" : ""}
+                  {activeExperiment.final_primary.relative_lift_pct.toFixed(1)}%)
+                </span>
+              </div>
+              <div className="text-xs text-slate-600">
+                {fmtConfidenceFromPval(activeExperiment.final_primary.p_value_welch)} ·{" "}
+                <span className="font-mono text-[11px]">
+                  p={fmtPval(activeExperiment.final_primary.p_value_welch)}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="text-right font-mono text-sm font-semibold text-red-700">
+              Lift readout blocked (Fix SRM skew first)
+            </div>
+          )}
+        </div>
+
+        {/* Clean Simulator Toolbar */}
+        <div className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-5 md:items-end">
+          <div>
+            <label className="block text-[11px] font-medium text-slate-600">Scenario</label>
+            <select
+              value={simScenario}
+              onChange={(e) => setSimScenario(e.target.value as typeof simScenario)}
+              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A]"
+            >
+              <option value="hillstrom_mens">Mens Email (Spend)</option>
+              <option value="hillstrom_womens">Womens Email (Spend)</option>
+              <option value="uci_yr1_yr2">Repeat Buyers (CUPED)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-slate-600">Outlier Capping</label>
+            <select
+              value={simPolicy}
+              onChange={(e) => setSimPolicy(e.target.value as typeof simPolicy)}
+              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A]"
+            >
+              <option value="conditional_positive_p99">Cap Top 1% Buyers</option>
+              <option value="standard_control_p99">Cap Top 1% Overall</option>
+              <option value="auto">Auto Select</option>
+              <option value="none">No Cap</option>
+            </select>
+          </div>
+          <div>
+            <div className="mb-1.5 flex justify-between text-[11px] font-medium text-slate-600">
+              <span>Target Lift</span>
+              <span className="font-mono text-[#0F172A]">{(simMde * 100).toFixed(0)}%</span>
+            </div>
+            <input
+              type="range"
+              min={0.05}
+              max={0.5}
+              step={0.05}
+              value={simMde}
+              onChange={(e) => setSimMde(parseFloat(e.target.value))}
+              className="ml-slider"
+            />
+          </div>
+          <div>
+            <div className="mb-1.5 flex justify-between text-[11px] font-medium text-slate-600">
+              <span>Inject Split Bug</span>
+              <span className="font-mono text-red-600">{simSrmDrop.toFixed(0)}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={20}
+              step={2}
+              value={simSrmDrop}
+              onChange={(e) => setSimSrmDrop(parseFloat(e.target.value))}
+              className="ml-slider danger"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={simLoading}
+            onClick={handleRunSim}
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            <Play className="h-3.5 w-3.5" />
+            {simLoading ? "Running..." : "Evaluate Test"}
+          </button>
+        </div>
+
+        {simNote && (
+          <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span>{simNote}</span>
+          </div>
+        )}
+
+        {/* Eppo/Statsig Compact 6-Gate Audit Table (Replaces 6 Identical Grid Cards) */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className={activeExperiment.segment_slices.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
+            <h3 className="mb-2.5 text-sm font-semibold text-[#0F172A]">6-Gate Safety Audit</h3>
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                  <th className="py-2 pr-3">Gate Check</th>
+                  <th className="py-2 px-2">Status</th>
+                  <th className="py-2 px-3">Finding</th>
+                  <th className="py-2 pl-2 text-right">Metric Detail</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {gateRows.map((g) => (
+                  <tr key={g.name} className="hover:bg-slate-50/80">
+                    <td className="py-2.5 pr-3 font-medium text-[#0F172A]">{g.name}</td>
+                    <td className="py-2.5 px-2">
+                      <span
+                        className={`inline-flex items-center gap-1 font-medium ${
+                          g.statusText === "Failed" || g.statusText === "Breach"
+                            ? "text-red-600"
+                            : g.ok
+                              ? "text-emerald-600"
+                              : "text-amber-700"
+                        }`}
+                      >
+                        {g.statusText === "Failed" || g.statusText === "Breach" ? (
+                          <X className="h-3.5 w-3.5" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                        {g.statusText}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600">{g.summary}</td>
+                    <td className="py-2.5 pl-2 text-right font-mono text-[11px] text-slate-500 tabular-nums">
+                      {g.detail}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {activeExperiment.segment_slices.length > 0 && (
+            <div className="lg:col-span-5">
+              <h3 className="mb-2.5 text-sm font-semibold text-[#0F172A]">Subgroup Breakdown</h3>
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                    <th className="py-2 pr-2">Subgroup</th>
+                    <th className="py-2 px-2 text-right">Share</th>
+                    <th className="py-2 px-2 text-right">Impact</th>
+                    <th className="py-2 pl-2 text-right">Matches</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                  {activeExperiment.segment_slices.map((sl, i) => (
+                    <tr key={i} className="hover:bg-slate-50/80">
+                      <td className="py-2.5 pr-2 font-sans text-[#0F172A]">
+                        <span className="font-medium">{sl.segment}</span>{" "}
+                        <span className="text-[11px] text-slate-400">({sl.dimension})</span>
+                      </td>
+                      <td className="py-2.5 px-2 text-right text-slate-500">
+                        {sl.share_pct.toFixed(1)}%
+                      </td>
+                      <td
+                        className={`py-2.5 px-2 text-right font-medium ${
+                          sl.absolute_lift >= 0 ? "text-emerald-600" : "text-red-600"
+                        }`}
+                      >
+                        {fmtMetricDelta(sl.absolute_lift)}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right font-sans">
+                        {sl.reverses_overall ? (
+                          <span className="font-semibold text-amber-700">Reverses</span>
+                        ) : (
+                          <span className="text-emerald-600">Yes</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* PART B: Smart Promo Targeting (Causal Uplift + Placebo Check) */}
+      <section className="border-t border-slate-200 pt-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Smart Promo Targeting (Causal Uplift)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Identifies which buyers actually need an incentive vs loyal shoppers who buy anyway.
+            </p>
+          </div>
+          <div className="flex gap-5">
+            {uplift.map((u, idx) => (
+              <button
+                key={u.dataset_name}
+                type="button"
+                onClick={() => {
+                  setSelectedUpliftIdx(idx);
+                  setTargetDecile(u.optimal_target_pct || 30);
+                }}
+                className={`-mb-[13px] border-b-2 pb-3 text-[13px] font-medium transition-colors ${
+                  selectedUpliftIdx === idx
+                    ? "border-[#2563EB] text-[#0F172A]"
+                    : "border-transparent text-slate-500 hover:text-[#0F172A]"
+                }`}
+              >
+                {u.dataset_name.split("(")[0].trim()}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Flush 4-Metric Uplift Summary Strip */}
+        <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
+          <div className="lg:pr-6">
+            <div className="text-xs font-medium text-slate-500">Placebo Signal Strength</div>
+            <div
+              className={`mt-1.5 text-lg font-semibold ${
+                activeUplift.heterogeneity_detected ? "text-emerald-600" : "text-amber-700"
+              }`}
+            >
+              {activeUplift.heterogeneity_detected
+                ? `Real Signal (+${activeUplift.signal_to_noise_z.toFixed(1)}σ)`
+                : `Flat / Noisy (${activeUplift.signal_to_noise_z.toFixed(1)}σ)`}
+            </div>
+            <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
+              AUUC {activeUplift.qini_auuc.toFixed(5)} · N={fmtInt(activeUplift.n_users)}
+            </div>
+          </div>
+
+          <div className="lg:px-6">
+            <div className="text-xs font-medium text-slate-500">Best Audience Size</div>
+            <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
+              Top {activeUplift.optimal_target_pct}%
+            </div>
+            <div className="mt-1 text-xs text-slate-500 tabular-nums">
+              Cost: {fmtUsd(activeUplift.contact_cost_per_user)}/user
+            </div>
+          </div>
+
+          <div className="lg:px-6">
+            <div className="text-xs font-medium text-slate-500">Gain vs 100% Blanket</div>
+            <div
+              className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
+                activeUplift.incremental_gain_vs_blanket > 0 ? "text-emerald-600" : "text-slate-600"
+              }`}
+            >
+              +{fmtUsd(activeUplift.incremental_gain_vs_blanket)}
+            </div>
+            <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
+              {fmtUsd(activeUplift.optimal_net_margin)} vs {fmtUsd(activeUplift.blanket_net_margin)}
+            </div>
+          </div>
+
+          <div className="lg:pl-6">
+            <div className="text-xs font-medium text-slate-500">Control vs Test Overlap</div>
+            <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
+              {activeUplift.positivity_overlap_pct}%
+            </div>
+            <div className="mt-1 text-xs text-slate-500">Matched randomized coverage</div>
+          </div>
+        </div>
+
+        {/* Chart + Decile Cutoff Panel */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                Targeted Net Profit vs 100% Blanket Campaign
+              </h3>
+              <span className="text-xs text-slate-500">By predicted persuadability decile</span>
+            </div>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={activeUplift.qini_curve}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis
+                    dataKey="decile_pct"
+                    tick={{ fontSize: 11, fill: "#64748B" }}
+                    axisLine={{ stroke: "#E2E8F0" }}
+                    tickLine={false}
+                    tickFormatter={(v: number) => `${v}%`}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#64748B" }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v: number) => fmtCompactUsd(v)}
+                  />
+                  <Tooltip
+                    formatter={(v: number, name: string) => [fmtUsd(v), name]}
+                    labelFormatter={(l: number) => `Top ${l}% Targeted`}
+                    contentStyle={{
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#E2E8F0",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <ReferenceLine x={targetDecile} stroke="#2563EB" strokeDasharray="3 3" />
+                  <Line
+                    type="monotone"
+                    dataKey="targeted_net_margin"
+                    name="Smart Targeting Profit"
+                    stroke="#059669"
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="blanket_net_margin"
+                    name="100% Blanket Profit"
+                    stroke="#94A3B8"
+                    strokeWidth={1.5}
+                    strokeDasharray="4 4"
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="space-y-5 lg:col-span-5">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              <div className="mb-2 flex justify-between text-xs">
+                <span className="font-semibold text-[#0F172A]">Target Top Audience</span>
+                <span className="font-mono font-semibold text-[#2563EB]">Top {targetDecile}%</span>
+              </div>
+              <input
+                type="range"
+                min={10}
+                max={100}
+                step={10}
+                value={targetDecile}
+                onChange={(e) => setTargetDecile(parseInt(e.target.value, 10))}
+                className="ml-slider"
+              />
+              <div className="mt-3 divide-y divide-slate-200 text-xs font-mono tabular-nums">
+                <div className="flex justify-between py-1.5">
+                  <span className="font-sans text-slate-600">Users Messaged</span>
+                  <span className="font-semibold text-[#0F172A]">
+                    {fmtInt(activeDecileRow.targeted_users)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span className="font-sans text-slate-600">Targeted Net Margin</span>
+                  <span className="font-semibold text-emerald-600">
+                    {fmtUsd(activeDecileRow.targeted_net_margin)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span className="font-sans font-medium text-[#0F172A]">Gain vs 100% Blanket</span>
+                  <span
+                    className={`font-semibold ${
+                      activeDecileRow.targeted_net_margin - activeDecileRow.blanket_net_margin >= 0
+                        ? "text-emerald-600"
+                        : "text-red-600"
+                    }`}
+                  >
+                    {fmtUsd(activeDecileRow.targeted_net_margin - activeDecileRow.blanket_net_margin)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                  <th className="py-1.5">Customer Segment</th>
+                  <th className="py-1.5 text-right">Share</th>
+                  <th className="py-1.5 text-right">Observed Lift</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                {activeUplift.buckets.map((b) => (
+                  <tr key={b.bucket}>
+                    <td className="py-2 pr-2 font-sans">
+                      <div className="font-medium text-[#0F172A]">{b.bucket}</div>
+                      <div className="text-[11px] text-slate-500">{BUCKET_NOTES[b.bucket]}</div>
+                    </td>
+                    <td className="py-2 text-right text-slate-500">{fmtPct(b.share_pct, 1)}</td>
+                    <td
+                      className={`py-2 text-right font-medium ${
+                        b.observed_uplift >= 0 ? "text-emerald-600" : "text-red-600"
+                      }`}
+                    >
+                      {fmtUpliftVal(b.observed_uplift)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

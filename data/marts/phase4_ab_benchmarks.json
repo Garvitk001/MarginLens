@@ -1,0 +1,514 @@
+[
+  {
+    "experiment_name": "Hillstrom Real RCT: Mens E-Mail vs No E-Mail (Spend)",
+    "verdict": "SHIP",
+    "verdict_reasons": [
+      "All 6 gates passed (lift=+0.7677, +117.79%, p=1.1007e-07)."
+    ],
+    "power": {
+      "observed_n_control": 21306,
+      "observed_n_treatment": 21307,
+      "required_n_per_arm": 78785,
+      "mde_relative": 0.25,
+      "estimated_power": 0.3078,
+      "is_underpowered": true
+    },
+    "srm": {
+      "passed": true,
+      "chi2_stat": 0.2025,
+      "p_value": 0.9036929575604196,
+      "observed_counts": {
+        "No E-Mail": 21306,
+        "Mens E-Mail": 21307,
+        "Womens E-Mail": 21387
+      },
+      "expected_ratios": {
+        "No E-Mail": 0.333333,
+        "Mens E-Mail": 0.333333,
+        "Womens E-Mail": 0.333333
+      }
+    },
+    "winsorization": {
+      "applied": true,
+      "policy": "conditional_positive_p99",
+      "cap_value": 487.6432,
+      "clipped_control_count": 2,
+      "clipped_treatment_count": 6
+    },
+    "cuped": {
+      "applied": false,
+      "reason": "Pre-post |r|=0.0200 < 0.10 gate; using Winsorized Welch",
+      "pearson_r": 0.02,
+      "theta": 0.001244,
+      "variance_reduction_pct": 0.0
+    },
+    "raw_primary": {
+      "metric_name": "spend_raw",
+      "control_mean": 0.6528,
+      "treatment_mean": 1.4226,
+      "absolute_lift": 0.7698,
+      "relative_lift_pct": 117.93,
+      "ci_95_low": 0.4851,
+      "ci_95_high": 1.0545,
+      "p_value_welch": 1.1638149682254818e-07,
+      "p_value_mannwhitney": 1.5819988266809648e-13,
+      "significant": true
+    },
+    "final_primary": {
+      "metric_name": "spend_winsorized",
+      "control_mean": 0.6517,
+      "treatment_mean": 1.4194,
+      "absolute_lift": 0.7677,
+      "relative_lift_pct": 117.79,
+      "ci_95_low": 0.4843,
+      "ci_95_high": 1.0511,
+      "p_value_welch": 1.1007438496471707e-07,
+      "p_value_mannwhitney": 1.5819988266809648e-13,
+      "significant": true
+    },
+    "guardrails": [],
+    "simpson_warning": false,
+    "segment_slices": [
+      {
+        "dimension": "channel",
+        "segment": "Multichannel",
+        "share_pct": 12.16,
+        "control_n": 2606,
+        "treatment_n": 2577,
+        "treatment_share_in_segment": 0.4972,
+        "absolute_lift": 1.2091,
+        "p_value": 0.003789585658933672,
+        "q_value_fdr": 0.0057,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "channel",
+        "segment": "Phone",
+        "share_pct": 43.57,
+        "control_n": 9327,
+        "treatment_n": 9240,
+        "treatment_share_in_segment": 0.4977,
+        "absolute_lift": 0.5641,
+        "p_value": 0.006077313232590326,
+        "q_value_fdr": 0.0073,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "channel",
+        "segment": "Web",
+        "share_pct": 44.27,
+        "control_n": 9373,
+        "treatment_n": 9490,
+        "treatment_share_in_segment": 0.5031,
+        "absolute_lift": 0.8504,
+        "p_value": 0.00023632177099869602,
+        "q_value_fdr": 0.0014,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Rural",
+        "share_pct": 14.98,
+        "control_n": 3139,
+        "treatment_n": 3243,
+        "treatment_share_in_segment": 0.5081,
+        "absolute_lift": 0.7555,
+        "p_value": 0.0356307473725496,
+        "q_value_fdr": 0.0356,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Surburban",
+        "share_pct": 44.88,
+        "control_n": 9625,
+        "treatment_n": 9501,
+        "treatment_share_in_segment": 0.4968,
+        "absolute_lift": 0.8038,
+        "p_value": 0.00046032414511103963,
+        "q_value_fdr": 0.0014,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Urban",
+        "share_pct": 40.14,
+        "control_n": 8542,
+        "treatment_n": 8563,
+        "treatment_share_in_segment": 0.5006,
+        "absolute_lift": 0.7365,
+        "p_value": 0.0006946326294116112,
+        "q_value_fdr": 0.0014,
+        "reverses_overall": false
+      }
+    ]
+  },
+  {
+    "experiment_name": "Hillstrom Real RCT: Womens E-Mail vs No E-Mail (Spend)",
+    "verdict": "HOLD",
+    "verdict_reasons": [
+      "Experiment underpowered (N_ctrl=21306 < req=78638); beware Type-M Winner's Curse."
+    ],
+    "power": {
+      "observed_n_control": 21306,
+      "observed_n_treatment": 21387,
+      "required_n_per_arm": 78638,
+      "mde_relative": 0.25,
+      "estimated_power": 0.3083,
+      "is_underpowered": true
+    },
+    "srm": {
+      "passed": true,
+      "chi2_stat": 0.2025,
+      "p_value": 0.9036929575604196,
+      "observed_counts": {
+        "No E-Mail": 21306,
+        "Mens E-Mail": 21307,
+        "Womens E-Mail": 21387
+      },
+      "expected_ratios": {
+        "No E-Mail": 0.333333,
+        "Mens E-Mail": 0.333333,
+        "Womens E-Mail": 0.333333
+      }
+    },
+    "winsorization": {
+      "applied": true,
+      "policy": "conditional_positive_p99",
+      "cap_value": 487.6432,
+      "clipped_control_count": 2,
+      "clipped_treatment_count": 4
+    },
+    "cuped": {
+      "applied": false,
+      "reason": "Pre-post |r|=0.0178 < 0.10 gate; using Winsorized Welch",
+      "pearson_r": 0.0178,
+      "theta": 0.001,
+      "variance_reduction_pct": 0.0
+    },
+    "raw_primary": {
+      "metric_name": "spend_raw",
+      "control_mean": 0.6528,
+      "treatment_mean": 1.0772,
+      "absolute_lift": 0.4244,
+      "relative_lift_pct": 65.02,
+      "ci_95_low": 0.169,
+      "ci_95_high": 0.6799,
+      "p_value_welch": 0.0011293971023632495,
+      "p_value_mannwhitney": 0.00015545166680000966,
+      "significant": true
+    },
+    "final_primary": {
+      "metric_name": "spend_winsorized",
+      "control_mean": 0.6517,
+      "treatment_mean": 1.0751,
+      "absolute_lift": 0.4234,
+      "relative_lift_pct": 64.96,
+      "ci_95_low": 0.169,
+      "ci_95_high": 0.6777,
+      "p_value_welch": 0.0011056201651492479,
+      "p_value_mannwhitney": 0.00015545166680000966,
+      "significant": true
+    },
+    "guardrails": [],
+    "simpson_warning": false,
+    "segment_slices": [
+      {
+        "dimension": "channel",
+        "segment": "Multichannel",
+        "share_pct": 12.14,
+        "control_n": 2606,
+        "treatment_n": 2579,
+        "treatment_share_in_segment": 0.4974,
+        "absolute_lift": 1.1575,
+        "p_value": 0.011625472703167513,
+        "q_value_fdr": 0.0349,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "channel",
+        "segment": "Phone",
+        "share_pct": 43.99,
+        "control_n": 9327,
+        "treatment_n": 9454,
+        "treatment_share_in_segment": 0.5034,
+        "absolute_lift": 0.2325,
+        "p_value": 0.19511804469875108,
+        "q_value_fdr": 0.2341,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "channel",
+        "segment": "Web",
+        "share_pct": 43.86,
+        "control_n": 9373,
+        "treatment_n": 9354,
+        "treatment_share_in_segment": 0.4995,
+        "absolute_lift": 0.4163,
+        "p_value": 0.037279752498983895,
+        "q_value_fdr": 0.0746,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Rural",
+        "share_pct": 14.8,
+        "control_n": 3139,
+        "treatment_n": 3181,
+        "treatment_share_in_segment": 0.5033,
+        "absolute_lift": 0.5148,
+        "p_value": 0.11174847457671437,
+        "q_value_fdr": 0.1676,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Surburban",
+        "share_pct": 45.15,
+        "control_n": 9625,
+        "treatment_n": 9650,
+        "treatment_share_in_segment": 0.5006,
+        "absolute_lift": 0.1772,
+        "p_value": 0.3489799425355112,
+        "q_value_fdr": 0.349,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Urban",
+        "share_pct": 40.05,
+        "control_n": 8542,
+        "treatment_n": 8556,
+        "treatment_share_in_segment": 0.5004,
+        "absolute_lift": 0.6691,
+        "p_value": 0.0018360443199288627,
+        "q_value_fdr": 0.011,
+        "reverses_overall": false
+      }
+    ]
+  },
+  {
+    "experiment_name": "Hillstrom Real RCT: Mens E-Mail vs No E-Mail (Conversion)",
+    "verdict": "SHIP",
+    "verdict_reasons": [
+      "All 6 gates passed (lift=+0.0068, +118.84%, p=1.5018e-13)."
+    ],
+    "power": {
+      "observed_n_control": 21306,
+      "observed_n_treatment": 21307,
+      "required_n_per_arm": 43613,
+      "mde_relative": 0.25,
+      "estimated_power": 0.4993,
+      "is_underpowered": true
+    },
+    "srm": {
+      "passed": true,
+      "chi2_stat": 0.2025,
+      "p_value": 0.9036929575604196,
+      "observed_counts": {
+        "No E-Mail": 21306,
+        "Mens E-Mail": 21307,
+        "Womens E-Mail": 21387
+      },
+      "expected_ratios": {
+        "No E-Mail": 0.333333,
+        "Mens E-Mail": 0.333333,
+        "Womens E-Mail": 0.333333
+      }
+    },
+    "winsorization": {
+      "applied": false,
+      "policy": "binary_or_none",
+      "cap_value": null,
+      "clipped_control_count": 0,
+      "clipped_treatment_count": 0
+    },
+    "cuped": {
+      "applied": false,
+      "reason": "Pre-post |r|=0.0298 < 0.10 gate; using Winsorized Welch",
+      "pearson_r": 0.0298,
+      "theta": 1.1e-05,
+      "variance_reduction_pct": 0.0
+    },
+    "raw_primary": {
+      "metric_name": "conversion_raw",
+      "control_mean": 0.0057,
+      "treatment_mean": 0.0125,
+      "absolute_lift": 0.0068,
+      "relative_lift_pct": 118.84,
+      "ci_95_low": -0.0049,
+      "ci_95_high": 0.0185,
+      "p_value_welch": 1.50181578515438e-13,
+      "p_value_mannwhitney": 1.524243259007154e-13,
+      "significant": true
+    },
+    "final_primary": {
+      "metric_name": "conversion_winsorized",
+      "control_mean": 0.0057,
+      "treatment_mean": 0.0125,
+      "absolute_lift": 0.0068,
+      "relative_lift_pct": 118.84,
+      "ci_95_low": -0.0049,
+      "ci_95_high": 0.0185,
+      "p_value_welch": 1.50181578515438e-13,
+      "p_value_mannwhitney": 1.524243259007154e-13,
+      "significant": true
+    },
+    "guardrails": [],
+    "simpson_warning": false,
+    "segment_slices": [
+      {
+        "dimension": "channel",
+        "segment": "Multichannel",
+        "share_pct": 12.16,
+        "control_n": 2606,
+        "treatment_n": 2577,
+        "treatment_share_in_segment": 0.4972,
+        "absolute_lift": 0.0102,
+        "p_value": 0.0007820313548501166,
+        "q_value_fdr": 0.0009,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "channel",
+        "segment": "Phone",
+        "share_pct": 43.57,
+        "control_n": 9327,
+        "treatment_n": 9240,
+        "treatment_share_in_segment": 0.4977,
+        "absolute_lift": 0.0055,
+        "p_value": 3.313303957220088e-05,
+        "q_value_fdr": 0.0,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "channel",
+        "segment": "Web",
+        "share_pct": 44.27,
+        "control_n": 9373,
+        "treatment_n": 9490,
+        "treatment_share_in_segment": 0.5031,
+        "absolute_lift": 0.0072,
+        "p_value": 2.727171141567911e-07,
+        "q_value_fdr": 0.0,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Rural",
+        "share_pct": 14.98,
+        "control_n": 3139,
+        "treatment_n": 3243,
+        "treatment_share_in_segment": 0.5081,
+        "absolute_lift": 0.0053,
+        "p_value": 0.04192018133666186,
+        "q_value_fdr": 0.0419,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Surburban",
+        "share_pct": 44.88,
+        "control_n": 9625,
+        "treatment_n": 9501,
+        "treatment_share_in_segment": 0.4968,
+        "absolute_lift": 0.0074,
+        "p_value": 3.2570156328700204e-08,
+        "q_value_fdr": 0.0,
+        "reverses_overall": false
+      },
+      {
+        "dimension": "zip_code",
+        "segment": "Urban",
+        "share_pct": 40.14,
+        "control_n": 8542,
+        "treatment_n": 8563,
+        "treatment_share_in_segment": 0.5006,
+        "absolute_lift": 0.0066,
+        "p_value": 3.899662743614148e-06,
+        "q_value_fdr": 0.0,
+        "reverses_overall": false
+      }
+    ]
+  },
+  {
+    "experiment_name": "UCI Yr1->Yr2 Repeat Baseline (+8% Promo Sim, Real r=0.8665)",
+    "verdict": "SHIP",
+    "verdict_reasons": [
+      "All 6 gates passed (lift=+124.7294, +11.89%, p=9.3164e-04)."
+    ],
+    "power": {
+      "observed_n_control": 2995,
+      "observed_n_treatment": 2900,
+      "required_n_per_arm": 3248,
+      "mde_relative": 0.1,
+      "estimated_power": 0.7674,
+      "is_underpowered": true
+    },
+    "srm": {
+      "passed": true,
+      "chi2_stat": 1.531,
+      "p_value": 0.21596865706592672,
+      "observed_counts": {
+        "control": 2995,
+        "treatment": 2900
+      },
+      "expected_ratios": {
+        "control": 0.5,
+        "treatment": 0.5
+      }
+    },
+    "winsorization": {
+      "applied": true,
+      "policy": "standard_control_p99",
+      "cap_value": 13125.971,
+      "clipped_control_count": 30,
+      "clipped_treatment_count": 38
+    },
+    "cuped": {
+      "applied": true,
+      "reason": "Pooled CUPED applied",
+      "pearson_r": 0.7146,
+      "theta": 0.653851,
+      "variance_reduction_pct": 51.21
+    },
+    "raw_primary": {
+      "metric_name": "post_spend_sim_raw",
+      "control_mean": 1405.5528,
+      "treatment_mean": 1520.8146,
+      "absolute_lift": 115.2618,
+      "relative_lift_pct": 8.2,
+      "ci_95_low": -265.042,
+      "ci_95_high": 495.5655,
+      "p_value_welch": 0.5524382595842733,
+      "p_value_mannwhitney": 0.006353783245081037,
+      "significant": false
+    },
+    "final_primary": {
+      "metric_name": "post_spend_sim_cuped",
+      "control_mean": 1049.2958,
+      "treatment_mean": 1169.0267,
+      "absolute_lift": 124.7294,
+      "relative_lift_pct": 11.89,
+      "ci_95_low": 50.9041,
+      "ci_95_high": 198.5548,
+      "p_value_welch": 0.0009316374196556941,
+      "p_value_mannwhitney": null,
+      "significant": true
+    },
+    "guardrails": [
+      {
+        "metric_name": "return_rate_ratio",
+        "is_ratio": true,
+        "control_value": 0.0413,
+        "treatment_value": 0.0438,
+        "delta": 0.0025,
+        "p_value": 0.3923661474966571,
+        "breached": false,
+        "reason": "Within tolerance"
+      }
+    ],
+    "simpson_warning": false,
+    "segment_slices": []
+  }
+]

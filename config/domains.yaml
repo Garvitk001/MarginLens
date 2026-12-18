@@ -1,0 +1,102 @@
+# Domain Isolation & Canonical Configuration Contract
+# Every dataset runs inside its own isolated DuckDB schema and Parquet directory.
+# Cross-schema SQL joins are strictly prohibited.
+
+duckdb_path: "data/marginlens.duckdb"
+parquet_root: "data/parquet"
+marts_root: "data/marts"
+
+domains:
+  olist:
+    dataset_id: "olist"
+    schema: "olist"
+    display_name: "Olist Brazilian E-Commerce (100% Real)"
+    provenance: "REAL_HISTORICAL"
+    currency: "BRL"
+    time_span: "2016-09-04 to 2018-10-17"
+    return_definition: "order_status IN ('canceled', 'unavailable') OR late_sla_1star_proxy"
+    settled_statuses: ["delivered", "canceled", "unavailable"]
+    in_flight_statuses: ["invoiced", "shipped", "processing", "created", "approved"]
+    has_native_cogs: false
+    has_native_freight: true
+    raw_dir: "data/raw/olist"
+    parquet_dir: "data/parquet/olist"
+    guardrails:
+      relative_max_drop_pct: 0.03
+
+  rees46:
+    dataset_id: "rees46"
+    schema: "rees46"
+    display_name: "REES46 Multi-Category Store (100% Real Clickstream)"
+    provenance: "REAL_HISTORICAL"
+    currency: "USD"
+    time_span: "2019-11-01 to 2019-11-02"
+    funnel_steps: ["view", "cart", "purchase"]
+    supports_express_checkout: true
+    session_gap_minutes: 30
+    bot_max_events_per_session: 100
+    raw_dir: "data/raw/rees46"
+    parquet_dir: "data/parquet/rees46"
+
+  hillstrom:
+    dataset_id: "hillstrom"
+    schema: "hillstrom"
+    display_name: "Hillstrom MineThatData (100% Real 3-Arm RCT)"
+    provenance: "REAL_RCT"
+    currency: "USD"
+    time_span: "2008 Campaign (12m Pre + 2w Post)"
+    experiment_arms:
+      "No E-Mail": 0.3333333333
+      "Mens E-Mail": 0.3333333333
+      "Womens E-Mail": 0.3333333333
+    pre_covariate_col: "history"
+    primary_outcome_col: "spend"
+    winsorize_policy: "conditional_positive_p99"
+    raw_dir: "data/raw/hillstrom"
+    parquet_dir: "data/parquet/hillstrom"
+
+  criteo:
+    dataset_id: "criteo"
+    schema: "criteo"
+    display_name: "Criteo Uplift v2.1 (100% Real Scale RCT)"
+    provenance: "REAL_RCT"
+    currency: "N/A"
+    experiment_arms:
+      "0": 0.15
+      "1": 0.85
+    treatment_col: "treatment"
+    outcome_cols: ["visit", "conversion", "exposure"]
+    raw_dir: "data/raw/criteo"
+    parquet_dir: "data/parquet/criteo"
+
+  uci_retail:
+    dataset_id: "uci_retail"
+    schema: "uci_retail"
+    display_name: "UCI Online Retail II (100% Real UK Invoices)"
+    provenance: "REAL_HISTORICAL"
+    currency: "GBP"
+    time_span: "2009-12-01 to 2011-12-09"
+    return_definition: "Invoice LIKE 'C%' OR Quantity < 0"
+    excluded_non_merchandise_codes: ["POST", "DOT", "M", "BANK CHARGES", "D", "CRUK", "AMAZONFEE"]
+    raw_dir: "data/raw/uci_online_retail"
+    parquet_dir: "data/parquet/uci_retail"
+    guardrails:
+      relative_max_drop_pct: 0.03
+
+  thelook:
+    dataset_id: "thelook"
+    schema: "thelook"
+    display_name: "TheLook Apparel Core (Synthetic + Modeled Logistics)"
+    provenance: "SYNTHETIC_CORE_MODELED_LOGISTICS"
+    currency: "USD"
+    return_definition: "status = 'Returned'"
+    settled_statuses: ["Complete", "Returned"]
+    delivered_proxy_statuses: ["Complete", "Shipped", "Returned"]
+    in_flight_statuses: ["Processing", "Shipped"]
+    has_native_cogs: true
+    has_native_freight: false
+    logistics_modes: ["us_parcel_rate_card", "olist_elasticity_stress_test"]
+    raw_dir: "data/raw/thelook"
+    parquet_dir: "data/parquet/thelook"
+    guardrails:
+      relative_max_drop_pct: 0.03
