@@ -51,6 +51,7 @@ class DecileROIPoint(BaseModel):
 class UpliftBenchmarkReport(BaseModel):
     dataset_name: str
     model_type: Literal["t_learner", "dr_learner"]
+    outcome_unit: Literal["usd", "pp"] = "usd"
     n_users: int
     treatment_rate_pct: float
     positivity_overlap_pct: float
@@ -342,9 +343,19 @@ def run_uplift_benchmark(
     heterogeneity_detected = bool(signal_z >= 2.0)
     buckets = _assign_uplift_buckets(y_arr, t_arr, cate, mu0_oof=mu0_oof, contact_cost=contact_cost)
 
+    # Guard against overfitting noise: if model signal fails 2-sigma vs random permutation, do not claim sub-population optimization gains
+    if not heterogeneity_detected:
+        best_pct = 100 if blanket_margin >= 0 else 0
+        best_margin = blanket_margin if blanket_margin >= 0 else 0.0
+
+    outcome_unit: Literal["usd", "pp"] = (
+        "usd" if ("$" in dataset_name or "spend" in dataset_name.lower() or "value" in dataset_name.lower()) else "pp"
+    )
+
     return UpliftBenchmarkReport(
         dataset_name=dataset_name,
         model_type=model_type,
+        outcome_unit=outcome_unit,
         n_users=len(y_arr),
         treatment_rate_pct=round(float(np.mean(t_arr) * 100.0), 2),
         positivity_overlap_pct=overlap_pct,

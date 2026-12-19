@@ -153,6 +153,9 @@ def test_phase4_real_benchmarks_artifacts_and_placebo():
     # All real uplift benchmarks must pass Placebo A/A refutation and avoid outcome-leaked buckets
     for u in up_data:
         assert u["placebo_passed"] is True
+        assert u["outcome_unit"] == "usd"
+        if not u["heterogeneity_detected"]:
+            assert u["incremental_gain_vs_blanket"] == 0.0
         by_b = {b["bucket"]: b for b in u["buckets"]}
         if "Lost Causes" in by_b:
             assert by_b["Lost Causes"]["observed_treatment_mean"] > 0.0

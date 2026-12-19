@@ -2,6 +2,7 @@
   {
     "dataset_name": "Hillstrom Real RCT (Mens E-Mail, Spend $)",
     "model_type": "dr_learner",
+    "outcome_unit": "usd",
     "n_users": 42613,
     "treatment_rate_pct": 50.0,
     "positivity_overlap_pct": 100.0,
@@ -130,6 +131,7 @@
   {
     "dataset_name": "Hillstrom Real RCT (Mens E-Mail, Spend $)",
     "model_type": "t_learner",
+    "outcome_unit": "usd",
     "n_users": 42613,
     "treatment_rate_pct": 50.0,
     "positivity_overlap_pct": 100.0,
@@ -140,10 +142,10 @@
     "placebo_passed": true,
     "heterogeneity_detected": false,
     "contact_cost_per_user": 0.7,
-    "optimal_target_pct": 70,
-    "optimal_net_margin": 6173.82,
+    "optimal_target_pct": 100,
+    "optimal_net_margin": 2975.54,
     "blanket_net_margin": 2975.54,
-    "incremental_gain_vs_blanket": 3198.28,
+    "incremental_gain_vs_blanket": 0.0,
     "buckets": [
       {
         "bucket": "Persuadables",
@@ -258,6 +260,7 @@
   {
     "dataset_name": "Criteo Real RCT (250K Sample, Visit Value $25)",
     "model_type": "dr_learner",
+    "outcome_unit": "usd",
     "n_users": 250000,
     "treatment_rate_pct": 85.03,
     "positivity_overlap_pct": 100.0,
@@ -386,6 +389,7 @@
   {
     "dataset_name": "Criteo Real RCT (250K Sample, Visit Value $25)",
     "model_type": "t_learner",
+    "outcome_unit": "usd",
     "n_users": 250000,
     "treatment_rate_pct": 85.03,
     "positivity_overlap_pct": 100.0,

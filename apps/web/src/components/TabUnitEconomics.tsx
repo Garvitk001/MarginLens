@@ -260,10 +260,37 @@ export function TabUnitEconomics({
         </div>
       )}
 
+      {/* Plain-English Profit Diagnosis */}
+      <div className="rounded-md border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-700">
+        <span className="font-semibold text-[#0F172A]">Store Profit Diagnosis:</span> From{" "}
+        <span className="font-mono font-semibold text-[#0F172A]">
+          {fmtUsd(kpis.settled_gmv_usd)}
+        </span>{" "}
+        in completed orders,{" "}
+        <span className="font-mono font-semibold text-red-600">
+          {fmtUsd(kpis.settled_gmv_usd - kpis.settled_net_rev_usd)}
+        </span>{" "}
+        ({fmtPct(kpis.return_rate_pct)} return rate) was lost to returns and{" "}
+        <span className="font-mono font-semibold text-[#0F172A]">
+          {fmtUsd(kpis.settled_shipping_usd + kpis.settled_fulfill_pg_usd)}
+        </span>{" "}
+        to modeled shipping &amp; payment fees — leaving{" "}
+        <span className="font-mono font-semibold text-[#0F172A]">
+          {fmtUsd(kpis.settled_cm2_usd)} ({fmtPct(kpis.settled_cm2_pct)})
+        </span>{" "}
+        net profit, with{" "}
+        <span className="font-mono font-semibold text-emerald-700">
+          {fmtUsd(kpis.consolidation_savings_usd)}
+        </span>{" "}
+        recoverable by consolidating multi-warehouse shipments.
+      </div>
+
       {/* Flush 4-Metric Ledger Strip */}
       <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
         <div className="lg:pr-6">
-          <div className="text-xs font-medium text-slate-500">Gross Merchandise Sales</div>
+          <div className="text-xs font-medium text-slate-500">
+            {mode === "settled" ? "Completed Gross Sales" : "Gross Sales (Incl. In-Transit)"}
+          </div>
           <div className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-[#0F172A] tabular-nums">
             {fmtUsd(kpis.active_gmv_usd)}
           </div>
@@ -273,7 +300,13 @@ export function TabUnitEconomics({
         </div>
 
         <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">Net Profit (CM2)</div>
+          <div className="text-xs font-medium text-slate-500">
+            {mode === "settled"
+              ? "Net Contribution Profit"
+              : mode === "proxy"
+                ? "Est. Net Profit (Incl. In-Transit)"
+                : "2x Return Stress Net Profit"}
+          </div>
           <div className="mt-1.5 flex items-baseline gap-2.5">
             <span className="font-mono text-[26px] font-semibold tracking-tight text-[#0F172A] tabular-nums">
               {fmtUsd(kpis.active_cm2_usd)}
@@ -319,17 +352,26 @@ export function TabUnitEconomics({
       {/* Primary Workspace: Margin Bridge + Profit Lever Simulator */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-[#0F172A]">Margin Bridge (Completed Orders)</h2>
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                Completed-Order Cash Bridge
+              </h2>
+              {mode !== "settled" && (
+                <p className="text-[11px] text-slate-500">
+                  Cash waterfall &amp; simulator are anchored to {fmtUsd(kpis.settled_gmv_usd)} settled orders (in-transit orders excluded until delivered).
+                </p>
+              )}
+            </div>
             <div className="flex items-center gap-4 text-[11px] text-slate-500">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm bg-red-600" /> Returns
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm bg-slate-500" /> COGS
+                <span className="h-2 w-2 rounded-sm bg-slate-500" /> Product Cost
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm bg-amber-600" /> Modeled Ship/Fees
+                <span className="h-2 w-2 rounded-sm bg-amber-600" /> Shipping &amp; Fees (Est.)
               </span>
             </div>
           </div>
@@ -426,6 +468,9 @@ export function TabUnitEconomics({
                 <span>10% (Margin Cliff)</span>
                 <span>15%</span>
               </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Pure margin sensitivity (assumes 0% incremental unit volume lift).
+              </p>
             </div>
 
             <div>
@@ -807,7 +852,10 @@ export function TabUnitEconomics({
                 <div className="flex justify-between py-2.5">
                   <span className="text-slate-600">Late Delivery Low Review (1–2★)</span>
                   <span className="font-mono font-semibold text-red-600 tabular-nums">
-                    {fmtPct(olist.summary.late_low_review_pct)} (5.4x worse)
+                    {fmtPct(olist.summary.late_low_review_pct)}
+                    {olist.summary.ontime_low_review_pct > 0
+                      ? ` (${(olist.summary.late_low_review_pct / olist.summary.ontime_low_review_pct).toFixed(1)}x worse)`
+                      : ""}
                   </span>
                 </div>
               </div>

@@ -13,6 +13,9 @@ from marginlens.root_cause.ai_brief import ExecutiveBrief, generate_verified_bri
 from marginlens.root_cause.mix_shift import MixShiftReport, analyze_warehouse_mix_shift
 
 
+_SIM_DF_CACHE: Dict[str, Any] = {}
+
+
 def _safe_float(val: Any, default: float = 0.0) -> float:
     return float(val) if val is not None else default
 
@@ -559,7 +562,10 @@ def simulate_experiment(
         drop_c = max(0.0, min(50.0, float(srm_drop_treatment_pct)))
 
         if scenario in ("hillstrom_mens", "hillstrom_womens"):
-            df = _load_hillstrom_df(con)
+            cache_key = f"hillstrom|{active_cfg.duckdb_file(root).resolve()}"
+            if cache_key not in _SIM_DF_CACHE:
+                _SIM_DF_CACHE[cache_key] = _load_hillstrom_df(con)
+            df = _SIM_DF_CACHE[cache_key].copy()
             trt_arm = "Mens E-Mail" if scenario == "hillstrom_mens" else "Womens E-Mail"
             if drop_c > 0.0:
                 trt_idx = df.index[df["segment"] == trt_arm]
@@ -580,7 +586,10 @@ def simulate_experiment(
                 mde_relative=mde_c,
             )
         else:
-            df = _load_uci_repeat_df(con, seed=42)
+            cache_key = f"uci|{active_cfg.duckdb_file(root).resolve()}"
+            if cache_key not in _SIM_DF_CACHE:
+                _SIM_DF_CACHE[cache_key] = _load_uci_repeat_df(con, seed=42)
+            df = _SIM_DF_CACHE[cache_key].copy()
             if drop_c > 0.0:
                 trt_idx = df.index[df["variant"] == "treatment"]
                 drop_n = int(len(trt_idx) * (drop_c / 100.0))
@@ -635,9 +644,13 @@ def compute_root_cause_brief(
     """Run deterministic Rate+Mix+Interaction decomposition and Entity-Value verified brief."""
     filters: Dict[str, str] = {}
     if dataset_id == "thelook":
-        if dc_name and dc_name != "ALL" and dimension != "dc_name":
+        if dc_name and dc_name != "ALL":
+            if dimension == "dc_name":
+                raise ValueError("Cannot filter by a single Warehouse while slicing by Warehouse.")
             filters["dc_name"] = dc_name
-        if category and category != "ALL" and dimension != "category":
+        if category and category != "ALL":
+            if dimension == "category":
+                raise ValueError("Cannot filter by a single Category while slicing by Category.")
             filters["category"] = category
 
     report: MixShiftReport = analyze_warehouse_mix_shift(

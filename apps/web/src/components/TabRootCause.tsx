@@ -13,7 +13,7 @@ interface Props {
   provenance: DataProvenanceMode;
 }
 
-type RcSortKey = "rate_effect_bps" | "mix_effect_bps" | "total_effect_bps";
+type RcSortKey = "rate_effect_bps" | "mix_plus_inter" | "total_effect_bps";
 
 const DIM_LABELS: Record<string, string> = {
   category: "Product Category",
@@ -51,6 +51,8 @@ export function TabRootCause({
 
   function handleDatasetChange(nextDs: "thelook" | "olist") {
     setDatasetId(nextDs);
+    setDcFilter("ALL");
+    setCatFilter("ALL");
     if (nextDs === "olist") {
       setDimension("distance_band");
       setKpiMode("olist_freight_pct");
@@ -58,6 +60,12 @@ export function TabRootCause({
       setDimension("category");
       setKpiMode("cm2_settled");
     }
+  }
+
+  function handleDimensionChange(nextDim: string) {
+    setDimension(nextDim);
+    if (nextDim === "dc_name") setDcFilter("ALL");
+    if (nextDim === "category") setCatFilter("ALL");
   }
 
   async function handleRunAnalysis() {
@@ -88,7 +96,15 @@ export function TabRootCause({
   const sortedSegments = useMemo(() => {
     const copy = [...report.all_segments];
     copy.sort((a, b) => {
-      const diff = a[rcSort.key] - b[rcSort.key];
+      const valA =
+        rcSort.key === "mix_plus_inter"
+          ? a.mix_effect_bps + a.interaction_effect_bps
+          : a[rcSort.key];
+      const valB =
+        rcSort.key === "mix_plus_inter"
+          ? b.mix_effect_bps + b.interaction_effect_bps
+          : b[rcSort.key];
+      const diff = valA - valB;
       return rcSort.asc ? diff : -diff;
     });
     return copy;
@@ -148,7 +164,7 @@ export function TabRootCause({
             <label className="block text-[11px] font-medium text-slate-500">Slice By</label>
             <select
               value={dimension}
-              onChange={(e) => setDimension(e.target.value)}
+              onChange={(e) => handleDimensionChange(e.target.value)}
               className="mt-1 h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
             >
               {datasetId === "thelook" ? (
@@ -187,34 +203,44 @@ export function TabRootCause({
 
           {datasetId === "thelook" && (
             <>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-500">Warehouse</label>
-                <select
-                  value={dcFilter}
-                  onChange={(e) => setDcFilter(e.target.value)}
-                  className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A]"
-                >
-                  {dcOptions.map((d) => (
-                    <option key={d} value={d}>
-                      {d === "ALL" ? "All Warehouses" : d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-500">Category</label>
-                <select
-                  value={catFilter}
-                  onChange={(e) => setCatFilter(e.target.value)}
-                  className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A]"
-                >
-                  {categoryOptions.map((c) => (
-                    <option key={c} value={c}>
-                      {c === "ALL" ? "All Categories" : c}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {dimension !== "dc_name" && (
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-500">
+                    Warehouse {provenance === "STATIC_SNAPSHOT" ? "(Live API only)" : ""}
+                  </label>
+                  <select
+                    value={dcFilter}
+                    disabled={provenance === "STATIC_SNAPSHOT"}
+                    onChange={(e) => setDcFilter(e.target.value)}
+                    className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A] disabled:bg-slate-100 disabled:text-slate-400"
+                  >
+                    {dcOptions.map((d) => (
+                      <option key={d} value={d}>
+                        {d === "ALL" ? "All Warehouses" : d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {dimension !== "category" && (
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-500">
+                    Category {provenance === "STATIC_SNAPSHOT" ? "(Live API only)" : ""}
+                  </label>
+                  <select
+                    value={catFilter}
+                    disabled={provenance === "STATIC_SNAPSHOT"}
+                    onChange={(e) => setCatFilter(e.target.value)}
+                    className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 text-xs text-[#0F172A] disabled:bg-slate-100 disabled:text-slate-400"
+                  >
+                    {categoryOptions.map((c) => (
+                      <option key={c} value={c}>
+                        {c === "ALL" ? "All Categories" : c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -350,8 +376,9 @@ export function TabRootCause({
             </div>
           </div>
 
-          <div className="mt-6 border-t border-slate-200 pt-3 font-mono text-[11px] text-slate-500">
-            Audit Hash: {brief.filter_hash} · Zero-Hallucination Grounding Passed
+          <div className="mt-6 border-t border-slate-200 pt-3 text-[11px] text-slate-500">
+            Reconciled from {report.period_prev.slice(0, 7)} vs {report.period_curr.slice(0, 7)} ·{" "}
+            <span className="font-mono">Verification ID: {brief.filter_hash}</span>
           </div>
         </article>
 
@@ -400,7 +427,7 @@ export function TabRootCause({
                   <th className="py-2 px-2 text-right">
                     <button
                       type="button"
-                      onClick={() => toggleRcSort("mix_effect_bps")}
+                      onClick={() => toggleRcSort("mix_plus_inter")}
                       className="inline-flex items-center gap-1 hover:text-[#0F172A]"
                     >
                       Mix (pp) <ArrowUpDown className="h-3 w-3" />

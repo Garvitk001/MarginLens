@@ -114,6 +114,11 @@ export function TabFunnelCohorts({ data }: Props) {
 
   return (
     <div className="space-y-8">
+      <div className="rounded-md border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-700">
+        <span className="font-semibold text-[#0F172A]">Where Shoppers Drop Off vs. Return:</span>{" "}
+        Top section tracks <span className="font-medium text-[#0F172A]">REES46</span> (667,503 bot-filtered storefront visits, USD), showing that {fmtPct(100 - s.view_to_cart_pct)} of product viewers leave before adding to cart. Bottom section tracks <span className="font-medium text-[#0F172A]">TheLook</span> matured monthly cohorts to measure 12-month repeat retention.
+      </div>
+
       {/* Flush 4-Metric Funnel Summary Strip */}
       <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
         <div className="lg:pr-6">

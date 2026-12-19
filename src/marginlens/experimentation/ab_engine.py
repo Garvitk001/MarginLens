@@ -445,8 +445,8 @@ def evaluate_experiment(
         f"{primary_col}_cuped" if cuped_res.applied else f"{primary_col}_winsorized",
         y_c_cuped,
         y_t_cuped,
-        raw_mean_c=float(np.mean(y_c_win)),
-        raw_mean_t=float(np.mean(y_t_win)),
+        raw_mean_c=float(np.mean(y_c_cuped)) if cuped_res.applied else float(np.mean(y_c_win)),
+        raw_mean_t=float(np.mean(y_t_cuped)) if cuped_res.applied else float(np.mean(y_t_win)),
         alpha=alpha,
         include_mw=not cuped_res.applied,
     )
@@ -502,6 +502,15 @@ def evaluate_experiment(
     overall_trt_share = len(trt_df) / max(total_n, 1)
     overall_sign = 1 if final_primary.absolute_lift > 0 else (-1 if final_primary.absolute_lift < 0 else 0)
 
+    # Attach Winsorized outcome to sub_df so Gate 5 evaluates slices on the same outlier-capped metric as Gate 3
+    sub_df = sub_df.copy()
+    win_col_vals = np.empty(len(sub_df), dtype=float)
+    ctrl_mask = (sub_df[arm_col] == control_arm).to_numpy()
+    trt_mask = (sub_df[arm_col] == treatment_arm).to_numpy()
+    win_col_vals[ctrl_mask] = y_c_win
+    win_col_vals[trt_mask] = y_t_win
+    sub_df["_win_primary"] = win_col_vals
+
     for dim in segment_cols or []:
         if dim not in sub_df.columns:
             continue
@@ -513,8 +522,8 @@ def evaluate_experiment(
                 continue
             seg_res = _welch_test(
                 f"{dim}={seg_val}",
-                c_g[primary_col].to_numpy(dtype=float),
-                t_g[primary_col].to_numpy(dtype=float),
+                c_g["_win_primary"].to_numpy(dtype=float),
+                t_g["_win_primary"].to_numpy(dtype=float),
                 alpha=alpha,
                 include_mw=False,
             )

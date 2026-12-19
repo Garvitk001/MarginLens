@@ -11,7 +11,12 @@ import type {
   OverviewPayload,
   UpliftBenchmark,
 } from "@/types/marginlens";
-import { fetchOverviewFiltered, loadInitialBundle, STATIC_SNAPSHOT } from "@/lib/api";
+import {
+  fetchOverviewFiltered,
+  HAS_EXPLICIT_API_URL,
+  loadInitialBundle,
+  STATIC_SNAPSHOT,
+} from "@/lib/api";
 import { TabUnitEconomics } from "@/components/TabUnitEconomics";
 import { TabFunnelCohorts } from "@/components/TabFunnelCohorts";
 import { TabExperimentsUplift } from "@/components/TabExperimentsUplift";
@@ -78,6 +83,7 @@ export default function MarginLensPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [filterNote, setFilterNote] = useState<string | undefined>(undefined);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [isWakingApi, setIsWakingApi] = useState<boolean>(false);
   const [showLineage, setShowLineage] = useState<boolean>(false);
 
   const [overview, setOverview] = useState<OverviewPayload>(STATIC_SNAPSHOT.overview.settled);
@@ -94,21 +100,61 @@ export default function MarginLensPage() {
   useEffect(() => {
     let mounted = true;
     const initSeq = filterSeqRef.current;
-    loadInitialBundle().then((res) => {
+
+    async function bootstrap() {
+      const fastRes = await loadInitialBundle(1500);
       if (!mounted) return;
-      setProvenance(res.provenance);
+      setProvenance(fastRes.provenance);
       if (filterSeqRef.current === initSeq) {
+        setOverview(fastRes.overview);
+      }
+      setFunnelCohorts(fastRes.funnelCohorts);
+      setOlistLogistics(fastRes.olistLogistics);
+      setExperiments(fastRes.experiments);
+      setUplift(fastRes.uplift);
+
+      // If NEXT_PUBLIC_API_URL is configured (e.g. Render Free Tier cold start), wake in background without blocking UI
+      if (fastRes.provenance === "STATIC_SNAPSHOT" && HAS_EXPLICIT_API_URL) {
+        setIsWakingApi(true);
+        const wakeRes = await loadInitialBundle(45000);
+        if (!mounted) return;
+        setIsWakingApi(false);
+        if (wakeRes.provenance === "LIVE_API") {
+          setProvenance("LIVE_API");
+          if (filterSeqRef.current === initSeq) {
+            setOverview(wakeRes.overview);
+          }
+          setFunnelCohorts(wakeRes.funnelCohorts);
+          setOlistLogistics(wakeRes.olistLogistics);
+          setExperiments(wakeRes.experiments);
+          setUplift(wakeRes.uplift);
+        }
+      }
+    }
+
+    bootstrap();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  async function handleRetryLiveApi() {
+    if (isWakingApi) return;
+    const seq = filterSeqRef.current;
+    setIsWakingApi(true);
+    const res = await loadInitialBundle(45000);
+    setIsWakingApi(false);
+    setProvenance(res.provenance);
+    if (res.provenance === "LIVE_API") {
+      if (filterSeqRef.current === seq) {
         setOverview(res.overview);
       }
       setFunnelCohorts(res.funnelCohorts);
       setOlistLogistics(res.olistLogistics);
       setExperiments(res.experiments);
       setUplift(res.uplift);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+    }
+  }
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -169,7 +215,7 @@ export default function MarginLensPage() {
             </svg>
             <div>
               <div className="text-sm font-semibold tracking-tight text-[#0F172A]">MarginLens</div>
-              <div className="text-[11px] text-slate-500">Unit Economics &amp; RCA</div>
+              <div className="text-[11px] text-slate-500">Retail Profit Intelligence</div>
             </div>
           </div>
 
@@ -202,12 +248,34 @@ export default function MarginLensPage() {
 
         {/* Data Connection & Lineage Trigger */}
         <div className="hidden border-t border-slate-200 px-5 py-4 lg:block">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#0F172A]">
-            <span
-              className={`h-2 w-2 rounded-full ${provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#0F172A]">
+            <span className="flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  provenance === "LIVE_API"
+                    ? "bg-emerald-500"
+                    : isWakingApi
+                      ? "animate-pulse bg-blue-500"
+                      : "bg-amber-500"
                 }`}
-            />
-            <span>{provenance === "LIVE_API" ? "Live Database" : "Offline Snapshot"}</span>
+              />
+              <span>
+                {provenance === "LIVE_API"
+                  ? "Live Database"
+                  : isWakingApi
+                    ? "Waking Live API..."
+                    : "Offline Snapshot"}
+              </span>
+            </span>
+            {provenance === "STATIC_SNAPSHOT" && !isWakingApi && (
+              <button
+                type="button"
+                onClick={handleRetryLiveApi}
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
+              >
+                Retry
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -215,7 +283,7 @@ export default function MarginLensPage() {
             className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-[#2563EB]"
           >
             <Database className="h-3 w-3" />
-            <span>6 isolated schemas · Inspect</span>
+            <span>6 isolated datasets · Sources</span>
           </button>
         </div>
       </aside>

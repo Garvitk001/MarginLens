@@ -88,9 +88,9 @@
         "control_n": 9327,
         "treatment_n": 9240,
         "treatment_share_in_segment": 0.4977,
-        "absolute_lift": 0.5641,
-        "p_value": 0.006077313232590326,
-        "q_value_fdr": 0.0073,
+        "absolute_lift": 0.5628,
+        "p_value": 0.005801590155647516,
+        "q_value_fdr": 0.007,
         "reverses_overall": false
       },
       {
@@ -100,9 +100,9 @@
         "control_n": 9373,
         "treatment_n": 9490,
         "treatment_share_in_segment": 0.5031,
-        "absolute_lift": 0.8504,
-        "p_value": 0.00023632177099869602,
-        "q_value_fdr": 0.0014,
+        "absolute_lift": 0.8469,
+        "p_value": 0.0002388460443607973,
+        "q_value_fdr": 0.0013,
         "reverses_overall": false
       },
       {
@@ -112,9 +112,9 @@
         "control_n": 3139,
         "treatment_n": 3243,
         "treatment_share_in_segment": 0.5081,
-        "absolute_lift": 0.7555,
-        "p_value": 0.0356307473725496,
-        "q_value_fdr": 0.0356,
+        "absolute_lift": 0.752,
+        "p_value": 0.03572617766251983,
+        "q_value_fdr": 0.0357,
         "reverses_overall": false
       },
       {
@@ -124,9 +124,9 @@
         "control_n": 9625,
         "treatment_n": 9501,
         "treatment_share_in_segment": 0.4968,
-        "absolute_lift": 0.8038,
-        "p_value": 0.00046032414511103963,
-        "q_value_fdr": 0.0014,
+        "absolute_lift": 0.8014,
+        "p_value": 0.00045014325098622086,
+        "q_value_fdr": 0.0013,
         "reverses_overall": false
       },
       {
@@ -136,9 +136,9 @@
         "control_n": 8542,
         "treatment_n": 8563,
         "treatment_share_in_segment": 0.5006,
-        "absolute_lift": 0.7365,
-        "p_value": 0.0006946326294116112,
-        "q_value_fdr": 0.0014,
+        "absolute_lift": 0.7352,
+        "p_value": 0.0006685296127764739,
+        "q_value_fdr": 0.0013,
         "reverses_overall": false
       }
     ]
@@ -220,9 +220,9 @@
         "control_n": 2606,
         "treatment_n": 2579,
         "treatment_share_in_segment": 0.4974,
-        "absolute_lift": 1.1575,
-        "p_value": 0.011625472703167513,
-        "q_value_fdr": 0.0349,
+        "absolute_lift": 1.1487,
+        "p_value": 0.011590714433361734,
+        "q_value_fdr": 0.0348,
         "reverses_overall": false
       },
       {
@@ -232,9 +232,9 @@
         "control_n": 9327,
         "treatment_n": 9454,
         "treatment_share_in_segment": 0.5034,
-        "absolute_lift": 0.2325,
-        "p_value": 0.19511804469875108,
-        "q_value_fdr": 0.2341,
+        "absolute_lift": 0.2349,
+        "p_value": 0.18870484696268755,
+        "q_value_fdr": 0.2264,
         "reverses_overall": false
       },
       {
@@ -244,9 +244,9 @@
         "control_n": 9373,
         "treatment_n": 9354,
         "treatment_share_in_segment": 0.4995,
-        "absolute_lift": 0.4163,
-        "p_value": 0.037279752498983895,
-        "q_value_fdr": 0.0746,
+        "absolute_lift": 0.4139,
+        "p_value": 0.03778350943872823,
+        "q_value_fdr": 0.0756,
         "reverses_overall": false
       },
       {
@@ -268,9 +268,9 @@
         "control_n": 9625,
         "treatment_n": 9650,
         "treatment_share_in_segment": 0.5006,
-        "absolute_lift": 0.1772,
-        "p_value": 0.3489799425355112,
-        "q_value_fdr": 0.349,
+        "absolute_lift": 0.1748,
+        "p_value": 0.35215332669959437,
+        "q_value_fdr": 0.3522,
         "reverses_overall": false
       },
       {
@@ -281,8 +281,8 @@
         "treatment_n": 8556,
         "treatment_share_in_segment": 0.5004,
         "absolute_lift": 0.6691,
-        "p_value": 0.0018360443199288627,
-        "q_value_fdr": 0.011,
+        "p_value": 0.001772348688442928,
+        "q_value_fdr": 0.0106,
         "reverses_overall": false
       }
     ]
@@ -435,7 +435,7 @@
     "experiment_name": "UCI Yr1->Yr2 Repeat Baseline (+8% Promo Sim, Real r=0.8665)",
     "verdict": "SHIP",
     "verdict_reasons": [
-      "All 6 gates passed (lift=+124.7294, +11.89%, p=9.3164e-04)."
+      "All 6 gates passed (lift=+124.7294, +11.91%, p=9.3164e-04)."
     ],
     "power": {
       "observed_n_control": 2995,
@@ -486,10 +486,10 @@
     },
     "final_primary": {
       "metric_name": "post_spend_sim_cuped",
-      "control_mean": 1049.2958,
-      "treatment_mean": 1169.0267,
+      "control_mean": 1046.8368,
+      "treatment_mean": 1171.5662,
       "absolute_lift": 124.7294,
-      "relative_lift_pct": 11.89,
+      "relative_lift_pct": 11.91,
       "ci_95_low": 50.9041,
       "ci_95_high": 198.5548,
       "p_value_welch": 0.0009316374196556941,

@@ -14,7 +14,7 @@ import type {
 // Enforces compile-time structural compatibility with exported snapshot.json (no unsafe unknown cast)
 export const STATIC_SNAPSHOT: SnapshotPayload = snapshotRaw satisfies SnapshotPayload;
 
-const HAS_EXPLICIT_API_URL =
+export const HAS_EXPLICIT_API_URL =
   typeof process !== "undefined" && Boolean(process.env.NEXT_PUBLIC_API_URL);
 const RAW_API_URL =
   (typeof process !== "undefined" && process.env.NEXT_PUBLIC_API_URL) || "http://127.0.0.1:8000";
@@ -59,7 +59,7 @@ async function fetchJsonWithTimeout<T>(url: string, init?: RequestInit, timeoutM
   }
 }
 
-export async function probeApiHealth(): Promise<DataProvenanceMode> {
+export async function probeApiHealth(timeoutMs = 1500): Promise<DataProvenanceMode> {
   if (!HAS_EXPLICIT_API_URL && typeof window !== "undefined") {
     const host = window.location.hostname;
     if (host !== "localhost" && host !== "127.0.0.1") {
@@ -67,14 +67,14 @@ export async function probeApiHealth(): Promise<DataProvenanceMode> {
     }
   }
   try {
-    const res = await fetchJsonWithTimeout<{ status: string }>(`${API_BASE_URL}/api/health`, undefined, 1200);
+    const res = await fetchJsonWithTimeout<{ status: string }>(`${API_BASE_URL}/api/health`, undefined, timeoutMs);
     return res?.status === "ok" ? "LIVE_API" : "STATIC_SNAPSHOT";
   } catch {
     return "STATIC_SNAPSHOT";
   }
 }
 
-export async function loadInitialBundle(): Promise<{
+export async function loadInitialBundle(probeTimeoutMs = 1500): Promise<{
   provenance: DataProvenanceMode;
   overview: OverviewPayload;
   funnelCohorts: FunnelCohortsPayload;
@@ -83,14 +83,15 @@ export async function loadInitialBundle(): Promise<{
   uplift: UpliftBenchmark[];
 }> {
   try {
-    const health = await probeApiHealth();
+    const health = await probeApiHealth(probeTimeoutMs);
     if (health === "LIVE_API") {
+      const fetchMs = probeTimeoutMs > 5000 ? 15000 : 4000;
       const [overview, funnelCohorts, olistLogistics, experiments, uplift] = await Promise.all([
-        fetchJsonWithTimeout<OverviewPayload>(`${API_BASE_URL}/api/overview?mode=settled`),
-        fetchJsonWithTimeout<FunnelCohortsPayload>(`${API_BASE_URL}/api/funnel-cohorts`),
-        fetchJsonWithTimeout<OlistLogisticsPayload>(`${API_BASE_URL}/api/olist-logistics`),
-        fetchJsonWithTimeout<ExperimentReport[]>(`${API_BASE_URL}/api/experiments`),
-        fetchJsonWithTimeout<UpliftBenchmark[]>(`${API_BASE_URL}/api/uplift`),
+        fetchJsonWithTimeout<OverviewPayload>(`${API_BASE_URL}/api/overview?mode=settled`, undefined, fetchMs),
+        fetchJsonWithTimeout<FunnelCohortsPayload>(`${API_BASE_URL}/api/funnel-cohorts`, undefined, fetchMs),
+        fetchJsonWithTimeout<OlistLogisticsPayload>(`${API_BASE_URL}/api/olist-logistics`, undefined, fetchMs),
+        fetchJsonWithTimeout<ExperimentReport[]>(`${API_BASE_URL}/api/experiments`, undefined, fetchMs),
+        fetchJsonWithTimeout<UpliftBenchmark[]>(`${API_BASE_URL}/api/uplift`, undefined, fetchMs),
       ]);
       return {
         provenance: "LIVE_API",

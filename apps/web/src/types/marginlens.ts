@@ -269,6 +269,7 @@ export interface ExperimentReport {
 export interface UpliftBenchmark {
   dataset_name: string;
   model_type: string;
+  outcome_unit?: string;
   n_users: number;
   treatment_rate_pct: number;
   positivity_overlap_pct: number;

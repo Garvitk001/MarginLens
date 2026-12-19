@@ -212,3 +212,10 @@ def test_fastapi_endpoints_reconcile_to_reference_kpis():
         json={"dataset_id": "olist", "dimension": "category", "kpi_mode": "olist_freight_pct"},
     )
     assert r_bad_dim.status_code == 400
+
+    # Filtering by the same dimension being sliced must return 400 instead of silently dropping
+    r_same_dim = client.post(
+        "/api/root-cause/brief",
+        json={"dataset_id": "thelook", "dimension": "category", "kpi_mode": "cm2_settled", "category": "Outerwear"},
+    )
+    assert r_same_dim.status_code == 400

@@ -65,15 +65,26 @@ function getVerdictMeta(verdict: string): {
 }
 
 const BUCKET_NOTES: Record<string, string> = {
-  Persuadables: "Only buy with promo",
-  "Sure Things": "Buy anyway (save coupon)",
-  "Lost Causes": "Won't buy either way",
-  "Sleeping Dogs": "Promo hurts conversion",
+  Persuadables: "Highest predicted incremental lift",
+  "Sure Things": "High baseline repeat rate",
+  "Lost Causes": "Minimal baseline & lift",
+  "Sleeping Dogs": "Lowest predicted incremental lift",
 };
+
+function formatUpliftTabLabel(u: UpliftBenchmark): string {
+  const base = u.dataset_name.toLowerCase().includes("criteo")
+    ? "Criteo Ad Uplift"
+    : u.dataset_name.toLowerCase().includes("hillstrom")
+      ? "Hillstrom Email"
+      : u.dataset_name.split("(")[0].trim();
+  const modelLabel = u.model_type === "dr_learner" ? "DR-Learner" : "T-Learner";
+  return `${base} · ${modelLabel}`;
+}
 
 export function TabExperimentsUplift({ experiments, uplift, provenance }: Props) {
   const [selectedExpIdx, setSelectedExpIdx] = useState<number>(0);
   const [liveReport, setLiveReport] = useState<ExperimentReport | null>(null);
+  const [showStressControls, setShowStressControls] = useState<boolean>(false);
   const [simScenario, setSimScenario] = useState<"hillstrom_mens" | "hillstrom_womens" | "uci_yr1_yr2">(
     "hillstrom_mens"
   );
@@ -85,8 +96,14 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
   const [simLoading, setSimLoading] = useState<boolean>(false);
   const [simNote, setSimNote] = useState<string | null>(null);
 
-  const [selectedUpliftIdx, setSelectedUpliftIdx] = useState<number>(1);
-  const [targetDecile, setTargetDecile] = useState<number>(30);
+  const defaultUpliftIdx = Math.max(
+    0,
+    uplift.findIndex((u) => u.heterogeneity_detected)
+  );
+  const [selectedUpliftIdx, setSelectedUpliftIdx] = useState<number>(defaultUpliftIdx);
+  const [targetDecile, setTargetDecile] = useState<number>(
+    uplift[defaultUpliftIdx]?.optimal_target_pct || 100
+  );
 
   const activeExperiment = liveReport ?? experiments[selectedExpIdx] ?? experiments[0];
   const activeUplift = uplift[selectedUpliftIdx] ?? uplift[0];
@@ -96,7 +113,10 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
       .toLowerCase()
       .includes("conversion");
 
-  const isSpendUplift = activeUplift.dataset_name.toLowerCase().includes("spend");
+  const isSpendUplift =
+    activeUplift.outcome_unit === "usd" ||
+    activeUplift.dataset_name.includes("$") ||
+    activeUplift.dataset_name.toLowerCase().includes("spend");
 
   function fmtMetricDelta(val: number): string {
     const sign = val > 0 ? "+" : val < 0 ? "-" : "";
@@ -233,9 +253,18 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
               </button>
             ))}
           </div>
-          {liveReport && (
-            <span className="text-xs font-medium text-[#2563EB]">Showing Live Simulation</span>
-          )}
+          <div className="flex items-center gap-3">
+            {liveReport && (
+              <span className="text-xs font-medium text-[#2563EB]">Showing Live Simulation</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowStressControls((v) => !v)}
+              className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              {showStressControls ? "Hide Stress-Test" : "Stress-Test Parameters"}
+            </button>
+          </div>
         </div>
 
         {/* Verdict Hero Row */}
@@ -324,8 +353,9 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
           )}
         </div>
 
-        {/* Clean Simulator Toolbar */}
-        <div className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-5 md:items-end">
+        {/* Collapsible Stress-Test / Re-Evaluation Toolbar */}
+        {showStressControls && (
+          <div className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-5 md:items-end">
           <div>
             <label className="block text-[11px] font-medium text-slate-600">Scenario</label>
             <select
@@ -391,6 +421,7 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
             {simLoading ? "Running..." : "Evaluate Test"}
           </button>
         </div>
+        )}
 
         {simNote && (
           <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
@@ -500,14 +531,14 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
               Identifies which buyers actually need an incentive vs loyal shoppers who buy anyway.
             </p>
           </div>
-          <div className="flex gap-5">
+          <div className="flex flex-wrap gap-5">
             {uplift.map((u, idx) => (
               <button
-                key={u.dataset_name}
+                key={`${u.dataset_name}-${u.model_type}`}
                 type="button"
                 onClick={() => {
                   setSelectedUpliftIdx(idx);
-                  setTargetDecile(u.optimal_target_pct || 30);
+                  setTargetDecile(u.optimal_target_pct > 0 ? u.optimal_target_pct : 100);
                 }}
                 className={`-mb-[13px] border-b-2 pb-3 text-[13px] font-medium transition-colors ${
                   selectedUpliftIdx === idx
@@ -515,7 +546,7 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                     : "border-transparent text-slate-500 hover:text-[#0F172A]"
                 }`}
               >
-                {u.dataset_name.split("(")[0].trim()}
+                {formatUpliftTabLabel(u)}
               </button>
             ))}
           </div>
@@ -540,9 +571,11 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
           </div>
 
           <div className="lg:px-6">
-            <div className="text-xs font-medium text-slate-500">Best Audience Size</div>
+            <div className="text-xs font-medium text-slate-500">Recommended Audience</div>
             <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
-              Top {activeUplift.optimal_target_pct}%
+              {activeUplift.heterogeneity_detected
+                ? `Top ${activeUplift.optimal_target_pct}%`
+                : `${activeUplift.optimal_target_pct}% (No Subset Split)`}
             </div>
             <div className="mt-1 text-xs text-slate-500 tabular-nums">
               Cost: {fmtUsd(activeUplift.contact_cost_per_user)}/user
@@ -553,13 +586,17 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
             <div className="text-xs font-medium text-slate-500">Gain vs 100% Blanket</div>
             <div
               className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
-                activeUplift.incremental_gain_vs_blanket > 0 ? "text-emerald-600" : "text-slate-600"
+                activeUplift.heterogeneity_detected && activeUplift.incremental_gain_vs_blanket > 0
+                  ? "text-emerald-600"
+                  : "text-slate-600"
               }`}
             >
               +{fmtUsd(activeUplift.incremental_gain_vs_blanket)}
             </div>
             <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-              {fmtUsd(activeUplift.optimal_net_margin)} vs {fmtUsd(activeUplift.blanket_net_margin)}
+              {activeUplift.heterogeneity_detected
+                ? `${fmtUsd(activeUplift.optimal_net_margin)} vs ${fmtUsd(activeUplift.blanket_net_margin)}`
+                : "Signal < 2σ — subset savings suppressed"}
             </div>
           </div>
 
@@ -638,6 +675,11 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
 
           <div className="space-y-5 lg:col-span-5">
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              {!activeUplift.heterogeneity_detected && (
+                <div className="mb-3 rounded border-l-2 border-amber-500 bg-amber-50/80 px-2.5 py-1.5 text-[11px] text-amber-900">
+                  Placebo signal below 2σ ({activeUplift.signal_to_noise_z.toFixed(2)}σ) — do not split audience on model noise; use 100% blanket or hold.
+                </div>
+              )}
               <div className="mb-2 flex justify-between text-xs">
                 <span className="font-semibold text-[#0F172A]">Target Top Audience</span>
                 <span className="font-mono font-semibold text-[#2563EB]">Top {targetDecile}%</span>
@@ -647,9 +689,10 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                 min={10}
                 max={100}
                 step={10}
+                disabled={!activeUplift.heterogeneity_detected}
                 value={targetDecile}
                 onChange={(e) => setTargetDecile(parseInt(e.target.value, 10))}
-                className="ml-slider"
+                className="ml-slider disabled:cursor-not-allowed disabled:opacity-40"
               />
               <div className="mt-3 divide-y divide-slate-200 text-xs font-mono tabular-nums">
                 <div className="flex justify-between py-1.5">
