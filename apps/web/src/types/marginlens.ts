@@ -90,6 +90,8 @@ export interface OverviewPayload {
     active_gmv_usd: number;
     active_cm2_usd: number;
     active_cm2_pct: number;
+    active_items?: number;
+    active_return_rate_pct?: number;
     consolidation_savings_usd: number;
   };
   what_if: {
@@ -335,6 +337,7 @@ export interface MixShiftReport {
   top_negative_drivers: SegmentContribution[];
   top_positive_offsets: SegmentContribution[];
   all_segments: SegmentContribution[];
+  available_periods?: string[];
 }
 
 export interface ExecutiveBrief {

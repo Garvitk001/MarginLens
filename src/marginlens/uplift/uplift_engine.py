@@ -179,6 +179,9 @@ def predict_oof_cate(
                 + (t_tr * (y_tr - mu1_tr_oof) / e_tr)
                 - ((1.0 - t_tr) * (y_tr - mu0_tr_oof) / (1.0 - e_tr))
             )
+            # Winsorize DR pseudo-outcomes at [1st, 99th] percentiles to prevent inverse-propensity variance spikes
+            psi_lo, psi_hi = np.quantile(psi_dr, [0.01, 0.99])
+            psi_dr = np.clip(psi_dr, psi_lo, psi_hi)
             dr_model = _fit_lgb_regressor(X_tr, psi_dr, seed=seed + fold_idx + 200)
             cate[va_idx] = dr_model.predict(X_va)
 

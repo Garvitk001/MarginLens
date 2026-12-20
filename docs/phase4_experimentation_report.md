@@ -13,7 +13,7 @@
 
 | Dataset | Model | N Users | Qini AUUC | Placebo Refit AUUC | Signal Z-Score | Placebo Pass? | Optimal Target % | Gain vs Blanket ($) |
 | :--- | :--- | ---: | ---: | ---: | ---: | :---: | ---: | ---: |
-| Hillstrom Real RCT (Mens E-Mail, Spend $) | `dr_learner` | 42,613 | -0.02727 | 0.00147 | -0.79σ | **PASS** | 100% | $0.00 |
+| Hillstrom Real RCT (Mens E-Mail, Spend $) | `dr_learner` | 42,613 | 0.06272 | 0.02050 | +1.42σ | **PASS** | 100% | $0.00 |
 | Hillstrom Real RCT (Mens E-Mail, Spend $) | `t_learner` | 42,613 | 0.01155 | -0.00789 | +0.37σ | **PASS** | 100% | $0.00 |
-| Criteo Real RCT (250K Sample, Visit Value $25) | `dr_learner` | 250,000 | 0.09350 | 0.02369 | +7.37σ | **PASS** | 10% | $55,788.64 |
+| Criteo Real RCT (250K Sample, Visit Value $25) | `dr_learner` | 250,000 | 0.12939 | 0.01476 | +10.21σ | **PASS** | 20% | $65,809.63 |
 | Criteo Real RCT (250K Sample, Visit Value $25) | `t_learner` | 250,000 | 0.09050 | 0.01621 | +5.83σ | **PASS** | 20% | $54,607.53 |

@@ -114,45 +114,28 @@ export function TabFunnelCohorts({ data }: Props) {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-md border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-700">
-        <span className="font-semibold text-[#0F172A]">Where Shoppers Drop Off vs. Return:</span>{" "}
-        Top section tracks <span className="font-medium text-[#0F172A]">REES46</span> (667,503 bot-filtered storefront visits, USD), showing that {fmtPct(100 - s.view_to_cart_pct)} of product viewers leave before adding to cart. Bottom section tracks <span className="font-medium text-[#0F172A]">TheLook</span> matured monthly cohorts to measure 12-month repeat retention.
-      </div>
-
-      {/* Flush 4-Metric Funnel Summary Strip */}
-      <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
-        <div className="lg:pr-6">
-          <div className="text-xs font-medium text-slate-500">Human Store Visits</div>
-          <div className="mt-1.5 font-mono text-[26px] font-semibold text-[#0F172A] tabular-nums">
-            {fmtInt(s.total_sessions)}
+      {/* Executive Plain-English Insight */}
+      <div className="flex flex-col gap-3 border-b border-slate-200 pb-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-2xl">
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Biggest Conversion Bottleneck
           </div>
-          <div className="mt-1 text-xs text-slate-500">Automated bots stripped out</div>
+          <p className="mt-1 text-sm leading-relaxed text-[#0F172A]">
+            <span className="font-semibold text-red-600">{fmtPct(100 - s.view_to_cart_pct)}</span> of product viewers leave before adding an item to their cart ({fmtInt(s.view_sessions)} product views vs. {fmtInt(s.cart_after_view_sessions)} cart additions). Once an item reaches the cart, <span className="font-semibold text-emerald-700">{fmtPct(s.cart_to_purchase_pct)}</span> complete checkout — while another <span className="font-semibold">{fmtInt(s.express_purchase_sessions)}</span> orders buy directly via 1-Click Express without opening a cart.
+          </p>
         </div>
-        <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">View → Add to Cart</div>
-          <div className="mt-1.5 font-mono text-[26px] font-semibold text-red-600 tabular-nums">
-            {fmtPct(s.view_to_cart_pct)}
+        <div className="flex shrink-0 gap-6 border-t border-slate-100 pt-3 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0">
+          <div>
+            <div className="text-[11px] text-slate-500">Human Store Visits</div>
+            <div className="mt-0.5 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
+              {fmtInt(s.total_sessions)}
+            </div>
           </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {(100 - s.view_to_cart_pct).toFixed(1)}% drop off before cart
-          </div>
-        </div>
-        <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">Cart → Purchase</div>
-          <div className="mt-1.5 font-mono text-[26px] font-semibold text-emerald-600 tabular-nums">
-            {fmtPct(s.cart_to_purchase_pct)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            {fmtInt(s.purchase_after_cart_sessions)} completed cart orders
-          </div>
-        </div>
-        <div className="lg:pl-6">
-          <div className="text-xs font-medium text-slate-500">Overall Visit → Buy</div>
-          <div className="mt-1.5 font-mono text-[26px] font-semibold text-[#0F172A] tabular-nums">
-            {fmtPct(s.overall_conversion_pct)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {fmtPct(s.express_share_of_purchases_pct)} 1-Click · {fmtUsd(s.total_purchase_gmv_usd, 0)}
+          <div>
+            <div className="text-[11px] text-slate-500">Overall Visit-to-Buy</div>
+            <div className="mt-0.5 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
+              {fmtPct(s.overall_conversion_pct)}
+            </div>
           </div>
         </div>
       </div>
@@ -162,7 +145,7 @@ export function TabFunnelCohorts({ data }: Props) {
         <div className="lg:col-span-6">
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="text-sm font-semibold text-[#0F172A]">Checkout Funnel Progression</h2>
-            <span className="text-xs text-slate-500">REES46 · 3M Events</span>
+            <span className="text-xs text-slate-500">48h Storefront Clickstream (REES46)</span>
           </div>
           <div className="space-y-3">
             {funnelStages.map((st) => (

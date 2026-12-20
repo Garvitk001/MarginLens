@@ -6,10 +6,10 @@
     "n_users": 42613,
     "treatment_rate_pct": 50.0,
     "positivity_overlap_pct": 100.0,
-    "qini_auuc": -0.027269,
-    "placebo_refit_auuc": 0.001468,
-    "placebo_null_std": 0.034613,
-    "signal_to_noise_z": -0.79,
+    "qini_auuc": 0.062715,
+    "placebo_refit_auuc": 0.020497,
+    "placebo_null_std": 0.044227,
+    "signal_to_noise_z": 1.42,
     "placebo_passed": true,
     "heterogeneity_detected": false,
     "contact_cost_per_user": 0.7,
@@ -20,103 +20,103 @@
     "buckets": [
       {
         "bucket": "Persuadables",
-        "users": 12784,
-        "share_pct": 30.0,
-        "mean_predicted_cate": 2.2456,
-        "observed_control_mean": 0.8127,
-        "observed_treatment_mean": 1.6252,
-        "observed_uplift": 0.8125
+        "users": 318,
+        "share_pct": 0.75,
+        "mean_predicted_cate": 1.0078,
+        "observed_control_mean": 1.0119,
+        "observed_treatment_mean": 3.0607,
+        "observed_uplift": 2.0488
       },
       {
         "bucket": "Sure Things",
-        "users": 4252,
-        "share_pct": 9.98,
-        "mean_predicted_cate": 0.402,
-        "observed_control_mean": 1.0223,
-        "observed_treatment_mean": 2.1196,
-        "observed_uplift": 1.0973
+        "users": 7866,
+        "share_pct": 18.46,
+        "mean_predicted_cate": 0.0994,
+        "observed_control_mean": 0.8742,
+        "observed_treatment_mean": 1.9732,
+        "observed_uplift": 1.099
       },
       {
         "bucket": "Lost Causes",
-        "users": 19183,
-        "share_pct": 45.02,
-        "mean_predicted_cate": 0.4503,
-        "observed_control_mean": 0.4403,
-        "observed_treatment_mean": 1.0869,
-        "observed_uplift": 0.6466
+        "users": 28036,
+        "share_pct": 65.79,
+        "mean_predicted_cate": 0.0725,
+        "observed_control_mean": 0.4894,
+        "observed_treatment_mean": 1.2353,
+        "observed_uplift": 0.7459
       },
       {
         "bucket": "Sleeping Dogs",
-        "users": 6394,
+        "users": 6393,
         "share_pct": 15.0,
-        "mean_predicted_cate": -1.1072,
-        "observed_control_mean": 0.7228,
-        "observed_treatment_mean": 1.5619,
-        "observed_uplift": 0.8391
+        "mean_predicted_cate": -0.1718,
+        "observed_control_mean": 1.0756,
+        "observed_treatment_mean": 1.4694,
+        "observed_uplift": 0.3939
       }
     ],
     "qini_curve": [
       {
         "decile_pct": 10,
         "targeted_users": 4261,
-        "qini_incremental_value": 2331.37,
-        "targeted_net_margin": -651.33,
+        "qini_incremental_value": 6751.39,
+        "targeted_net_margin": 3768.69,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 20,
         "targeted_users": 8522,
-        "qini_incremental_value": 5152.14,
-        "targeted_net_margin": -813.26,
+        "qini_incremental_value": 10886.64,
+        "targeted_net_margin": 4921.24,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 30,
         "targeted_users": 12783,
-        "qini_incremental_value": 9967.05,
-        "targeted_net_margin": 1018.95,
+        "qini_incremental_value": 12731.85,
+        "targeted_net_margin": 3783.75,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 40,
         "targeted_users": 17045,
-        "qini_incremental_value": 10684.88,
-        "targeted_net_margin": -1246.62,
+        "qini_incremental_value": 17834.16,
+        "targeted_net_margin": 5902.66,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 50,
         "targeted_users": 21306,
-        "qini_incremental_value": 13933.53,
-        "targeted_net_margin": -980.67,
+        "qini_incremental_value": 19324.1,
+        "targeted_net_margin": 4409.9,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 60,
         "targeted_users": 25567,
-        "qini_incremental_value": 19081.59,
-        "targeted_net_margin": 1184.69,
+        "qini_incremental_value": 22333.17,
+        "targeted_net_margin": 4436.27,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 70,
         "targeted_users": 29829,
-        "qini_incremental_value": 20539.14,
-        "targeted_net_margin": -341.16,
+        "qini_incremental_value": 24923.85,
+        "targeted_net_margin": 4043.55,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 80,
         "targeted_users": 34090,
-        "qini_incremental_value": 25915.85,
-        "targeted_net_margin": 2052.85,
+        "qini_incremental_value": 29093.68,
+        "targeted_net_margin": 5230.68,
         "blanket_net_margin": 2975.54
       },
       {
         "decile_pct": 90,
         "targeted_users": 38351,
-        "qini_incremental_value": 26808.27,
-        "targeted_net_margin": -37.43,
+        "qini_incremental_value": 30621.9,
+        "targeted_net_margin": 3776.2,
         "blanket_net_margin": 2975.54
       },
       {
@@ -264,117 +264,117 @@
     "n_users": 250000,
     "treatment_rate_pct": 85.03,
     "positivity_overlap_pct": 100.0,
-    "qini_auuc": 0.093499,
-    "placebo_refit_auuc": 0.023694,
-    "placebo_null_std": 0.012687,
-    "signal_to_noise_z": 7.37,
+    "qini_auuc": 0.129394,
+    "placebo_refit_auuc": 0.01476,
+    "placebo_null_std": 0.012672,
+    "signal_to_noise_z": 10.21,
     "placebo_passed": true,
     "heterogeneity_detected": true,
     "contact_cost_per_user": 0.35,
-    "optimal_target_pct": 10,
-    "optimal_net_margin": 44555.08,
+    "optimal_target_pct": 20,
+    "optimal_net_margin": 54576.07,
     "blanket_net_margin": -11233.56,
-    "incremental_gain_vs_blanket": 55788.64,
+    "incremental_gain_vs_blanket": 65809.63,
     "buckets": [
       {
         "bucket": "Persuadables",
-        "users": 29257,
-        "share_pct": 11.7,
-        "mean_predicted_cate": 1.5968,
-        "observed_control_mean": 5.2435,
-        "observed_treatment_mean": 6.3828,
-        "observed_uplift": 1.1394
+        "users": 70440,
+        "share_pct": 28.18,
+        "mean_predicted_cate": 1.9202,
+        "observed_control_mean": 3.1902,
+        "observed_treatment_mean": 4.1268,
+        "observed_uplift": 0.9366
       },
       {
         "bucket": "Sure Things",
-        "users": 31828,
-        "share_pct": 12.73,
-        "mean_predicted_cate": 0.1339,
-        "observed_control_mean": 1.4757,
-        "observed_treatment_mean": 1.9215,
-        "observed_uplift": 0.4458
+        "users": 3634,
+        "share_pct": 1.45,
+        "mean_predicted_cate": 0.2785,
+        "observed_control_mean": 0.365,
+        "observed_treatment_mean": 0.6805,
+        "observed_uplift": 0.3155
       },
       {
         "bucket": "Lost Causes",
-        "users": 182783,
-        "share_pct": 73.11,
-        "mean_predicted_cate": 0.0379,
-        "observed_control_mean": 0.0768,
-        "observed_treatment_mean": 0.0903,
-        "observed_uplift": 0.0135
+        "users": 175581,
+        "share_pct": 70.23,
+        "mean_predicted_cate": 0.0817,
+        "observed_control_mean": 0.0584,
+        "observed_treatment_mean": 0.0718,
+        "observed_uplift": 0.0134
       },
       {
         "bucket": "Sleeping Dogs",
-        "users": 6132,
-        "share_pct": 2.45,
-        "mean_predicted_cate": -0.8357,
-        "observed_control_mean": 5.2319,
-        "observed_treatment_mean": 6.83,
-        "observed_uplift": 1.598
+        "users": 345,
+        "share_pct": 0.14,
+        "mean_predicted_cate": -0.3878,
+        "observed_control_mean": 4.9107,
+        "observed_treatment_mean": 6.4879,
+        "observed_uplift": 1.5772
       }
     ],
     "qini_curve": [
       {
         "decile_pct": 10,
         "targeted_users": 25000,
-        "qini_incremental_value": 53305.08,
-        "targeted_net_margin": 44555.08,
+        "qini_incremental_value": 54857.63,
+        "targeted_net_margin": 46107.63,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 20,
         "targeted_users": 50000,
-        "qini_incremental_value": 58596.68,
-        "targeted_net_margin": 41096.68,
+        "qini_incremental_value": 72076.07,
+        "targeted_net_margin": 54576.07,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 30,
         "targeted_users": 75000,
-        "qini_incremental_value": 63938.32,
-        "targeted_net_margin": 37688.32,
+        "qini_incremental_value": 73391.57,
+        "targeted_net_margin": 47141.57,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 40,
         "targeted_users": 100000,
-        "qini_incremental_value": 63384.29,
-        "targeted_net_margin": 28384.29,
+        "qini_incremental_value": 75264.16,
+        "targeted_net_margin": 40264.16,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 50,
         "targeted_users": 125000,
-        "qini_incremental_value": 63447.45,
-        "targeted_net_margin": 19697.45,
+        "qini_incremental_value": 76456.13,
+        "targeted_net_margin": 32706.13,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 60,
         "targeted_users": 150000,
-        "qini_incremental_value": 64705.65,
-        "targeted_net_margin": 12205.65,
+        "qini_incremental_value": 76246.22,
+        "targeted_net_margin": 23746.22,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 70,
         "targeted_users": 175000,
-        "qini_incremental_value": 65642.45,
-        "targeted_net_margin": 4392.45,
+        "qini_incremental_value": 76372.27,
+        "targeted_net_margin": 15122.27,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 80,
         "targeted_users": 200000,
-        "qini_incremental_value": 65635.3,
-        "targeted_net_margin": -4364.7,
+        "qini_incremental_value": 76027.88,
+        "targeted_net_margin": 6027.88,
         "blanket_net_margin": -11233.56
       },
       {
         "decile_pct": 90,
         "targeted_users": 225000,
-        "qini_incremental_value": 66711.7,
-        "targeted_net_margin": -12038.3,
+        "qini_incremental_value": 76144.47,
+        "targeted_net_margin": -2605.53,
         "blanket_net_margin": -11233.56
       },
       {

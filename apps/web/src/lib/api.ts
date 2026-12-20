@@ -178,6 +178,8 @@ export async function runRootCauseBrief(
     dataset_id: "thelook" | "olist";
     dimension: string;
     kpi_mode: "cm2_settled" | "cm2_proxy" | "olist_freight_pct";
+    period_prev?: string;
+    period_curr?: string;
     dc_name?: string;
     category?: string;
     use_llm?: boolean;

@@ -39,6 +39,8 @@ export function TabRootCause({
   const [kpiMode, setKpiMode] = useState<"cm2_settled" | "cm2_proxy" | "olist_freight_pct">("cm2_settled");
   const [dcFilter, setDcFilter] = useState<string>("ALL");
   const [catFilter, setCatFilter] = useState<string>("ALL");
+  const [periodPrev, setPeriodPrev] = useState<string>(initialBundle.report.period_prev);
+  const [periodCurr, setPeriodCurr] = useState<string>(initialBundle.report.period_curr);
   const [bundle, setBundle] = useState<RootCauseBundle>(initialBundle);
   const [loading, setLoading] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -53,6 +55,8 @@ export function TabRootCause({
     setDatasetId(nextDs);
     setDcFilter("ALL");
     setCatFilter("ALL");
+    setPeriodPrev("");
+    setPeriodCurr("");
     if (nextDs === "olist") {
       setDimension("distance_band");
       setKpiMode("olist_freight_pct");
@@ -77,6 +81,8 @@ export function TabRootCause({
         dataset_id: datasetId,
         dimension,
         kpi_mode: kpiMode,
+        period_prev: periodPrev || undefined,
+        period_curr: periodCurr || undefined,
         dc_name: dcFilter,
         category: catFilter,
         use_llm: true,
@@ -85,6 +91,8 @@ export function TabRootCause({
     );
     if (res.bundle) {
       setBundle(res.bundle);
+      setPeriodPrev(res.bundle.report.period_prev);
+      setPeriodCurr(res.bundle.report.period_curr);
     }
     if (res.error) setErrorMsg(res.error);
     if (res.note) setNote(res.note);
@@ -201,6 +209,39 @@ export function TabRootCause({
             </select>
           </div>
 
+          {provenance === "LIVE_API" && (report.available_periods?.length ?? 0) >= 2 && (
+            <>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500">Baseline Month</label>
+                <select
+                  value={periodPrev || report.period_prev}
+                  onChange={(e) => setPeriodPrev(e.target.value)}
+                  className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 font-mono text-xs text-[#0F172A]"
+                >
+                  {report.available_periods!.map((m) => (
+                    <option key={m} value={m}>
+                      {m.slice(0, 7)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500">Compare Month</label>
+                <select
+                  value={periodCurr || report.period_curr}
+                  onChange={(e) => setPeriodCurr(e.target.value)}
+                  className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 font-mono text-xs text-[#0F172A]"
+                >
+                  {report.available_periods!.map((m) => (
+                    <option key={m} value={m}>
+                      {m.slice(0, 7)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
           {datasetId === "thelook" && (
             <>
               {dimension !== "dc_name" && (
@@ -270,45 +311,43 @@ export function TabRootCause({
         </div>
       )}
 
-      {/* Flush Consistent-Unit Decomposition Strip */}
-      <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
-        <div className="lg:pr-6">
-          <div className="text-xs font-medium text-slate-500">Period Comparison</div>
-          <div className="mt-1.5 font-mono text-lg font-semibold text-[#0F172A] tabular-nums">
-            {report.period_prev.slice(0, 7)} → {report.period_curr.slice(0, 7)}
+      {/* Clean Plain-English Variance Summary Header */}
+      <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-6">
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            {report.period_prev.slice(0, 7)} to {report.period_curr.slice(0, 7)} Comparison
           </div>
-          <div className="mt-1 font-mono text-xs text-slate-600 tabular-nums">
-            {fmtPct(report.prev_kpi_pct)} → {fmtPct(report.curr_kpi_pct)}
+          <div className="mt-2 flex flex-wrap items-baseline gap-3">
+            <span className="font-mono text-3xl font-semibold text-[#0F172A] tabular-nums">
+              {fmtPp(report.total_delta_bps)}
+            </span>
+            <span className="font-mono text-xs text-slate-600 tabular-nums">
+              ({fmtPct(report.prev_kpi_pct)} → {fmtPct(report.curr_kpi_pct)})
+            </span>
           </div>
+          <p className="mt-1.5 text-xs text-slate-600">
+            Explains 100% of the profit shift between store pricing/operations and customer product mix.
+          </p>
         </div>
 
-        <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">Total Change</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
-            {fmtPp(report.total_delta_bps)}
+        <div className="grid grid-cols-2 gap-6 border-t border-slate-100 pt-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:border-slate-200 lg:pl-8 lg:pt-0">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Store Ops &amp; Pricing</div>
+            <div className="mt-1 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
+              {fmtPp(report.total_rate_effect_bps)}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500">
+              Margin change inside segments
+            </div>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-            {fmtBps(report.total_delta_bps)}
-          </div>
-        </div>
-
-        <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">Within-Segment Rate Shift</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
-            {fmtPp(report.total_rate_effect_bps)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            Margin shift inside segments
-          </div>
-        </div>
-
-        <div className="lg:pl-6">
-          <div className="text-xs font-medium text-slate-500">Catalog / Channel Mix Shift</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
-            {fmtPp(report.total_mix_effect_bps + report.total_interaction_effect_bps)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            Reconciled · err {report.reconciliation_error_bps.toFixed(4)}
+          <div>
+            <div className="text-xs font-medium text-slate-500">Product &amp; Channel Mix</div>
+            <div className="mt-1 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
+              {fmtPp(report.total_mix_effect_bps + report.total_interaction_effect_bps)}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500">
+              Shift toward higher/lower-margin sales
+            </div>
           </div>
         </div>
       </div>
@@ -421,7 +460,7 @@ export function TabRootCause({
                       onClick={() => toggleRcSort("rate_effect_bps")}
                       className="inline-flex items-center gap-1 hover:text-[#0F172A]"
                     >
-                      Rate (pp) <ArrowUpDown className="h-3 w-3" />
+                      Ops/Rate (pp) <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
                   <th className="py-2 px-2 text-right">
@@ -430,7 +469,7 @@ export function TabRootCause({
                       onClick={() => toggleRcSort("mix_plus_inter")}
                       className="inline-flex items-center gap-1 hover:text-[#0F172A]"
                     >
-                      Mix (pp) <ArrowUpDown className="h-3 w-3" />
+                      Mix Impact (pp) <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
                   <th className="py-2 pl-2 text-right">

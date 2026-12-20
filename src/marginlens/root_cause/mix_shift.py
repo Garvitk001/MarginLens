@@ -45,6 +45,7 @@ class MixShiftReport(BaseModel):
     top_negative_drivers: List[SegmentContribution] = Field(default_factory=list)
     top_positive_offsets: List[SegmentContribution] = Field(default_factory=list)
     all_segments: List[SegmentContribution] = Field(default_factory=list)
+    available_periods: List[str] = Field(default_factory=list)
 
 
 def compute_filter_hash(payload: Dict[str, Any]) -> str:
@@ -195,15 +196,15 @@ def analyze_warehouse_mix_shift(
             if dimension not in allowed_dims:
                 raise ValueError(f"Invalid TheLook dimension '{dimension}'. Allowed: {sorted(allowed_dims)}")
 
+            full_months = [
+                r[0].strftime("%Y-%m-%d")
+                for r in con.execute(
+                    "SELECT DISTINCT order_month FROM thelook.mart_unit_economics WHERE is_full_month ORDER BY 1 DESC;"
+                ).fetchall()
+            ]
             if period_prev is None or period_curr is None:
-                months = [
-                    r[0].strftime("%Y-%m-%d")
-                    for r in con.execute(
-                        "SELECT DISTINCT order_month FROM thelook.mart_unit_economics WHERE is_full_month ORDER BY 1 DESC LIMIT 2;"
-                    ).fetchall()
-                ]
-                period_curr = period_curr or months[0]
-                period_prev = period_prev or months[1]
+                period_curr = period_curr or full_months[0]
+                period_prev = period_prev or full_months[1]
 
             where_parts = ["order_month IN (?, ?)"]
             params: List[Any] = [period_prev, period_curr]
@@ -234,21 +235,21 @@ def analyze_warehouse_mix_shift(
             allowed_dims = {"category_english", "customer_state", "seller_state", "distance_band"}
             if dimension not in allowed_dims:
                 raise ValueError(f"Invalid Olist dimension '{dimension}'. Allowed: {sorted(allowed_dims)}")
+            full_months = [
+                r[0].strftime("%Y-%m-%d")
+                for r in con.execute(
+                    """
+                    SELECT order_month
+                    FROM olist.mart_unit_logistics
+                    GROUP BY 1
+                    HAVING SUM(item_count) >= 1000
+                    ORDER BY 1 DESC;
+                    """
+                ).fetchall()
+            ]
             if period_prev is None or period_curr is None:
-                months = [
-                    r[0].strftime("%Y-%m-%d")
-                    for r in con.execute(
-                        """
-                        SELECT order_month
-                        FROM olist.mart_unit_logistics
-                        GROUP BY 1
-                        HAVING SUM(item_count) >= 1000
-                        ORDER BY 1 DESC LIMIT 2;
-                        """
-                    ).fetchall()
-                ]
-                period_curr = period_curr or months[0]
-                period_prev = period_prev or months[1]
+                period_curr = period_curr or full_months[0]
+                period_prev = period_prev or full_months[1]
 
             where_parts = ["order_month IN (?, ?)"]
             params = [period_prev, period_curr]
@@ -275,7 +276,7 @@ def analyze_warehouse_mix_shift(
 
     df_prev = df[df["period"] == period_prev]
     df_curr = df[df["period"] == period_curr]
-    return decompose_kpi_mix_shift(
+    report = decompose_kpi_mix_shift(
         df_prev=df_prev,
         df_curr=df_curr,
         dimension_col=dimension,
@@ -287,3 +288,5 @@ def analyze_warehouse_mix_shift(
         period_curr=period_curr,
         filters=f_dict,
     )
+    report.available_periods = full_months[:18]
+    return report

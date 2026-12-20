@@ -35,33 +35,33 @@ const NAV_ITEMS: Array<{
   {
     id: "economics",
     keyHint: "1",
-    label: "Profit & Margin",
-    title: "Unit Economics & Margin Leaks",
-    subtitle: "GMV-to-CM2 bridge, return bleeders, and margin lever simulation",
+    label: "Store P&L",
+    title: "Storefront P&L & Profit Leaks",
+    subtitle: "Where gross sales turn into net profit, returns, and shipping drag",
     icon: <Layers className="h-4 w-4" />,
   },
   {
     id: "funnel",
     keyHint: "2",
-    label: "Funnel & Repeat",
-    title: "Shopper Funnel & Retention",
-    subtitle: "Bot-filtered checkout progression and matured buyer cohorts",
+    label: "Checkout Funnel",
+    title: "Checkout Funnel & Repeat Buyers",
+    subtitle: "Where shoppers leave before buying and how often buyers return",
     icon: <Activity className="h-4 w-4" />,
   },
   {
     id: "experiments",
     keyHint: "3",
-    label: "Experiments & AI",
-    title: "A/B Safety Audit & Promo Uplift",
-    subtitle: "6-gate statistical validation and causal targeting ROI",
+    label: "Campaign Audit",
+    title: "Campaign Audit & Smart Discounts",
+    subtitle: "Whether promotions drove real incremental profit or gave away margin",
     icon: <FlaskConical className="h-4 w-4" />,
   },
   {
     id: "root_cause",
     keyHint: "4",
-    label: "Weekly Memo",
-    title: "Verified Root-Cause Analyst",
-    subtitle: "Exact variance decomposition and number-verified executive brief",
+    label: "Margin Diagnosis",
+    title: "Executive Margin Memo",
+    subtitle: "Month-over-month profit breakdown and recommended operating actions",
     icon: <FileText className="h-4 w-4" />,
   },
 ];
@@ -261,10 +261,10 @@ export default function MarginLensPage() {
               />
               <span>
                 {provenance === "LIVE_API"
-                  ? "Live Database"
+                  ? "Live Warehouse"
                   : isWakingApi
-                    ? "Waking Live API..."
-                    : "Offline Snapshot"}
+                    ? "Connecting Live API..."
+                    : "Verified Snapshot"}
               </span>
             </span>
             {provenance === "STATIC_SNAPSHOT" && !isWakingApi && (
@@ -273,7 +273,7 @@ export default function MarginLensPage() {
                 onClick={handleRetryLiveApi}
                 className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
-                Retry
+                Connect
               </button>
             )}
           </div>
@@ -283,7 +283,7 @@ export default function MarginLensPage() {
             className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-[#2563EB]"
           >
             <Database className="h-3 w-3" />
-            <span>6 isolated datasets · Sources</span>
+            <span>Data sources &amp; schemas</span>
           </button>
         </div>
       </aside>

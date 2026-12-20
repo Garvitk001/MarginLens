@@ -102,14 +102,18 @@ def get_overview_payload(
         if mode == "settled":
             active_gmv = s_gmv
             active_cm2 = s_cm2
+            active_items = int(settled_items)
         elif mode == "proxy":
             active_gmv = p_gmv
             active_cm2 = p_cm2
+            active_items = int(proxy_items)
         else:
             active_gmv = p_gmv
             active_cm2 = p_stress
+            active_items = int(proxy_items)
 
         active_cm2_pct = round((active_cm2 / active_gmv * 100.0) if active_gmv > 0 else 0.0, 2)
+        active_return_rate_pct = round((returned_items / active_items * 100.0) if active_items > 0 else 0.0, 2)
         settled_cm2_pct = round((s_cm2 / s_gmv * 100.0) if s_gmv > 0 else 0.0, 2)
         proxy_cm2_pct = round((p_cm2 / p_gmv * 100.0) if p_gmv > 0 else 0.0, 2)
         proxy_stress_pct = round((p_stress / p_gmv * 100.0) if p_gmv > 0 else 0.0, 2)
@@ -298,6 +302,8 @@ def get_overview_payload(
                 "active_gmv_usd": round(active_gmv, 2),
                 "active_cm2_usd": round(active_cm2, 2),
                 "active_cm2_pct": active_cm2_pct,
+                "active_items": active_items,
+                "active_return_rate_pct": active_return_rate_pct,
                 "consolidation_savings_usd": round(filtered_consolidation_savings, 2),
             },
             "what_if": {

@@ -24,10 +24,10 @@ interface Props {
 
 function formatExperimentTab(name: string): string {
   const low = name.toLowerCase();
-  if (low.includes("mens") && low.includes("conversion")) return "Mens Email · Conversion";
-  if (low.includes("mens") && low.includes("spend")) return "Mens Email · Spend ($)";
-  if (low.includes("womens")) return "Womens Email · Spend ($)";
-  if (low.includes("uci")) return "Repeat Buyers · CUPED";
+  if (low.includes("mens") && low.includes("conversion")) return "Mens Email (Conversion)";
+  if (low.includes("mens") && low.includes("spend")) return "Mens Email (Spend $)";
+  if (low.includes("womens")) return "Womens Email (Spend $)";
+  if (low.includes("uci")) return "Repeat Buyers (Pre-Spend Adj.)";
   return name;
 }
 
@@ -64,27 +64,36 @@ function getVerdictMeta(verdict: string): {
   }
 }
 
-const BUCKET_NOTES: Record<string, string> = {
-  Persuadables: "Highest predicted incremental lift",
-  "Sure Things": "High baseline repeat rate",
-  "Lost Causes": "Minimal baseline & lift",
-  "Sleeping Dogs": "Lowest predicted incremental lift",
-};
+function getBucketDisplay(bucket: string, observedUplift: number): { title: string; note: string } {
+  switch (bucket) {
+    case "Persuadables":
+      return { title: "High-Impact Persuadables", note: "Highest incremental lift per dollar" };
+    case "Sure Things":
+      return { title: "Likely Organic Buyers", note: "High repeat baseline without promo" };
+    case "Lost Causes":
+      return { title: "Unresponsive Shoppers", note: "Minimal purchase lift or baseline" };
+    default:
+      return observedUplift < 0
+        ? { title: "Negative-Response Risk", note: "Discount reduced observed conversion" }
+        : { title: "Low-Priority Tail", note: "Lowest predicted score (mixed observed tail)" };
+  }
+}
 
 function formatUpliftTabLabel(u: UpliftBenchmark): string {
   const base = u.dataset_name.toLowerCase().includes("criteo")
-    ? "Criteo Ad Uplift"
+    ? "Criteo Ad Targeting"
     : u.dataset_name.toLowerCase().includes("hillstrom")
       ? "Hillstrom Email"
       : u.dataset_name.split("(")[0].trim();
-  const modelLabel = u.model_type === "dr_learner" ? "DR-Learner" : "T-Learner";
-  return `${base} · ${modelLabel}`;
+  const modelLabel = u.model_type === "dr_learner" ? "DR" : "T-Learner";
+  return `${base} (${modelLabel})`;
 }
 
 export function TabExperimentsUplift({ experiments, uplift, provenance }: Props) {
   const [selectedExpIdx, setSelectedExpIdx] = useState<number>(0);
   const [liveReport, setLiveReport] = useState<ExperimentReport | null>(null);
   const [showStressControls, setShowStressControls] = useState<boolean>(false);
+  const [showTechnicalStats, setShowTechnicalStats] = useState<boolean>(false);
   const [simScenario, setSimScenario] = useState<"hillstrom_mens" | "hillstrom_womens" | "uci_yr1_yr2">(
     "hillstrom_mens"
   );
@@ -96,10 +105,11 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
   const [simLoading, setSimLoading] = useState<boolean>(false);
   const [simNote, setSimNote] = useState<string | null>(null);
 
-  const defaultUpliftIdx = Math.max(
-    0,
-    uplift.findIndex((u) => u.heterogeneity_detected)
+  const preferredIdx = uplift.findIndex(
+    (u) => u.heterogeneity_detected && u.model_type === "t_learner"
   );
+  const fallbackIdx = uplift.findIndex((u) => u.heterogeneity_detected);
+  const defaultUpliftIdx = Math.max(0, preferredIdx >= 0 ? preferredIdx : fallbackIdx);
   const [selectedUpliftIdx, setSelectedUpliftIdx] = useState<number>(defaultUpliftIdx);
   const [targetDecile, setTargetDecile] = useState<number>(
     uplift[defaultUpliftIdx]?.optimal_target_pct || 100
@@ -167,62 +177,62 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
     setSimLoading(false);
   }
 
-  // Compact Eppo-style 6-gate checklist rows
+  // Plain-English safety checks with optional statistical details
   const gateRows = [
     {
-      name: "1. Traffic Split Fairness (SRM)",
+      name: "1. Traffic Split Check",
       ok: activeExperiment.srm.passed,
       statusText: activeExperiment.srm.passed ? "Pass" : "Failed",
       summary: activeExperiment.srm.passed
-        ? "Control and test arm counts match expected randomization."
-        : "Severe split imbalance detected — stop & inspect tracking bug.",
-      detail: `p=${fmtPval(activeExperiment.srm.p_value)} (chi2=${activeExperiment.srm.chi2_stat.toFixed(2)})`,
+        ? "Control and test groups received the exact intended split."
+        : "Severe split imbalance detected — stop and inspect tracking bug.",
+      detail: `p=${fmtPval(activeExperiment.srm.p_value)}, chi2=${activeExperiment.srm.chi2_stat.toFixed(2)}`,
     },
     {
-      name: "2. Sample Size Power",
+      name: "2. Audience Size Check",
       ok: !activeExperiment.power.is_underpowered,
-      statusText: activeExperiment.power.is_underpowered ? "Low Power" : "Pass",
+      statusText: activeExperiment.power.is_underpowered ? "Small Sample" : "Pass",
       summary: activeExperiment.power.is_underpowered
-        ? `${fmtPct(activeExperiment.power.estimated_power * 100, 0)} power — detects large lifts clearly.`
-        : `${fmtPct(activeExperiment.power.estimated_power * 100, 0)} statistical power achieved.`,
+        ? `${fmtPct(activeExperiment.power.estimated_power * 100, 0)} detection power — reliably spots large swings only.`
+        : `${fmtPct(activeExperiment.power.estimated_power * 100, 0)} detection power achieved.`,
       detail: `N=${fmtInt(activeExperiment.power.observed_n_control)} vs ${fmtInt(activeExperiment.power.observed_n_treatment)}`,
     },
     {
-      name: "3. Extreme Order Capping",
+      name: "3. Outlier Order Capping",
       ok: true,
-      statusText: activeExperiment.winsorization.applied ? "Applied" : "Skipped",
+      statusText: activeExperiment.winsorization.applied ? "Applied" : "Not Needed",
       summary:
         activeExperiment.winsorization.cap_value !== null
-          ? `Top 1% whale orders capped at ${fmtUsd(activeExperiment.winsorization.cap_value)}.`
-          : "Binary / non-skewed metric — capping not required.",
+          ? `Top 1% bulk orders capped at ${fmtUsd(activeExperiment.winsorization.cap_value)} so outliers don't skew average.`
+          : "Yes/no conversion metric — no dollar outliers to cap.",
       detail: `${fmtInt(totalWinsorizedRows)} rows (${winsorizedPct.toFixed(2)}%)`,
     },
     {
-      name: "4. Noise Reduction (CUPED)",
+      name: "4. Pre-Campaign Spend Adjustment",
       ok: true,
-      statusText: activeExperiment.cuped.applied ? `-${activeExperiment.cuped.variance_reduction_pct.toFixed(0)}% Var` : "Standby",
+      statusText: activeExperiment.cuped.applied ? `${activeExperiment.cuped.variance_reduction_pct.toFixed(0)}% Less Noise` : "Standby",
       summary: activeExperiment.cuped.applied
-        ? `Cut variance by ${activeExperiment.cuped.variance_reduction_pct.toFixed(1)}% using prior spend.`
-        : "Prior spend correlation below gate — used standard Welch test.",
-      detail: `r=${activeExperiment.cuped.pearson_r.toFixed(2)} · theta=${activeExperiment.cuped.theta.toFixed(3)}`,
+        ? `Cut measurement noise by ${activeExperiment.cuped.variance_reduction_pct.toFixed(1)}% using prior purchase history.`
+        : "Prior spend correlation low — used standard group comparison.",
+      detail: `CUPED r=${activeExperiment.cuped.pearson_r.toFixed(2)}, theta=${activeExperiment.cuped.theta.toFixed(3)}`,
     },
     {
-      name: "5. Risk Guardrails",
+      name: "5. Return & Margin Guardrails",
       ok: !activeExperiment.guardrails.some((g) => g.breached),
       statusText: activeExperiment.guardrails.some((g) => g.breached) ? "Breach" : "Clear",
       summary:
         activeExperiment.guardrails.length === 0
-          ? "No return or margin guardrails breached."
+          ? "No return rate or margin degradation detected."
           : activeExperiment.guardrails.map((g) => `${g.metric_name}: ${g.reason}`).join("; "),
       detail: `${activeExperiment.guardrails.length} checked`,
     },
     {
-      name: "6. Subgroup Consistency (Simpson)",
+      name: "6. Channel & Region Consistency",
       ok: !activeExperiment.simpson_warning,
       statusText: activeExperiment.simpson_warning ? "Reversal" : "Aligned",
       summary: activeExperiment.simpson_warning
-        ? "Lift reverses inside a key subgroup — review channel table."
-        : "Direction holds consistently across channel & geography.",
+        ? "Lift reverses inside a key subgroup — review breakdown table."
+        : "Result holds consistently across marketing channels and regions.",
       detail: `${activeExperiment.segment_slices.length} subgroups`,
     },
   ];
@@ -253,16 +263,27 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {liveReport && (
-              <span className="text-xs font-medium text-[#2563EB]">Showing Live Simulation</span>
+              <span className="text-xs font-medium text-[#2563EB]">Live Simulation</span>
             )}
+            <button
+              type="button"
+              onClick={() => setShowTechnicalStats((v) => !v)}
+              className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
+                showTechnicalStats
+                  ? "border-blue-200 bg-blue-50 text-[#1D4ED8]"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {showTechnicalStats ? "Hide Stats" : "Technical Stats"}
+            </button>
             <button
               type="button"
               onClick={() => setShowStressControls((v) => !v)}
               className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              {showStressControls ? "Hide Stress-Test" : "Stress-Test Parameters"}
+              {showStressControls ? "Hide Stress-Test" : "Stress-Test"}
             </button>
           </div>
         </div>
@@ -301,10 +322,12 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                 </span>
               </div>
               <div className="text-xs text-slate-600">
-                {fmtConfidenceFromPval(activeExperiment.final_primary.p_value_welch)} ·{" "}
-                <span className="font-mono text-[11px]">
-                  p={fmtPval(activeExperiment.final_primary.p_value_welch)}
-                </span>
+                {fmtConfidenceFromPval(activeExperiment.final_primary.p_value_welch)}
+                {showTechnicalStats && (
+                  <span className="ml-2 font-mono text-[11px] text-slate-500">
+                    (p={fmtPval(activeExperiment.final_primary.p_value_welch)})
+                  </span>
+                )}
               </div>
               {(() => {
                 const fp = activeExperiment.final_primary;
@@ -433,14 +456,14 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
         {/* Eppo/Statsig Compact 6-Gate Audit Table (Replaces 6 Identical Grid Cards) */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className={activeExperiment.segment_slices.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
-            <h3 className="mb-2.5 text-sm font-semibold text-[#0F172A]">6-Gate Safety Audit</h3>
+            <h3 className="mb-2.5 text-sm font-semibold text-[#0F172A]">Campaign Safety Checklist</h3>
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
-                  <th className="py-2 pr-3">Gate Check</th>
+                  <th className="py-2 pr-3">Check</th>
                   <th className="py-2 px-2">Status</th>
-                  <th className="py-2 px-3">Finding</th>
-                  <th className="py-2 pl-2 text-right">Metric Detail</th>
+                  <th className="py-2 px-3">What It Means</th>
+                  {showTechnicalStats && <th className="py-2 pl-2 text-right">Stat Detail</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -466,9 +489,11 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-slate-600">{g.summary}</td>
-                    <td className="py-2.5 pl-2 text-right font-mono text-[11px] text-slate-500 tabular-nums">
-                      {g.detail}
-                    </td>
+                    {showTechnicalStats && (
+                      <td className="py-2.5 pl-2 text-right font-mono text-[11px] text-slate-500 tabular-nums">
+                        {g.detail}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -520,15 +545,15 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
         </div>
       </section>
 
-      {/* PART B: Smart Promo Targeting (Causal Uplift + Placebo Check) */}
+      {/* PART B: Targeted Promo Allocation */}
       <section className="border-t border-slate-200 pt-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-[#0F172A]">
-              Smart Promo Targeting (Causal Uplift)
+              Who Actually Needs a Promotion?
             </h2>
             <p className="text-xs text-slate-500">
-              Identifies which buyers actually need an incentive vs loyal shoppers who buy anyway.
+              Ranks shoppers by incremental lift so discounts go only to buyers who would not convert otherwise.
             </p>
           </div>
           <div className="flex flex-wrap gap-5">
@@ -552,60 +577,59 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
           </div>
         </div>
 
-        {/* Flush 4-Metric Uplift Summary Strip */}
-        <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
-          <div className="lg:pr-6">
-            <div className="text-xs font-medium text-slate-500">Placebo Signal Strength</div>
-            <div
-              className={`mt-1.5 text-lg font-semibold ${
-                activeUplift.heterogeneity_detected ? "text-emerald-600" : "text-amber-700"
-              }`}
-            >
+        {/* Plain-English Targeting Recommendation Banner */}
+        <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-6">
+            <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
               {activeUplift.heterogeneity_detected
-                ? `Real Signal (+${activeUplift.signal_to_noise_z.toFixed(1)}σ)`
-                : `Flat / Noisy (${activeUplift.signal_to_noise_z.toFixed(1)}σ)`}
+                ? "Verified Targeting Opportunity"
+                : "No Reliable Audience Split Detected"}
             </div>
-            <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-              AUUC {activeUplift.qini_auuc.toFixed(5)} · N={fmtInt(activeUplift.n_users)}
-            </div>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#0F172A]">
+              {activeUplift.heterogeneity_detected ? (
+                <>
+                  Messaging everyone loses money (<span className="font-mono font-medium text-red-600">{fmtUsd(activeUplift.blanket_net_margin)}</span>). Limiting outreach to the <span className="font-semibold text-emerald-700">Top {activeUplift.optimal_target_pct}%</span> turns net profit to <span className="font-mono font-semibold text-emerald-700">{fmtUsd(activeUplift.optimal_net_margin)}</span> (a <span className="font-mono font-semibold">+{fmtUsd(activeUplift.incremental_gain_vs_blanket)}</span> swing).
+                </>
+              ) : (
+                <>
+                  Customer lift looks uniform across segments (<span className="font-mono">{fmtInt(activeUplift.n_users)}</span> tested). Do not split this audience by model score — send blanket (<span className="font-mono">{fmtUsd(activeUplift.blanket_net_margin)}</span>) or hold.
+                </>
+              )}
+            </p>
+            {showTechnicalStats && (
+              <div className="mt-2 font-mono text-[11px] text-slate-500">
+                AUUC {activeUplift.qini_auuc.toFixed(5)} | Placebo Z-score {activeUplift.signal_to_noise_z.toFixed(2)}σ | Overlap {activeUplift.positivity_overlap_pct}%
+              </div>
+            )}
           </div>
 
-          <div className="lg:px-6">
-            <div className="text-xs font-medium text-slate-500">Recommended Audience</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
-              {activeUplift.heterogeneity_detected
-                ? `Top ${activeUplift.optimal_target_pct}%`
-                : `${activeUplift.optimal_target_pct}% (No Subset Split)`}
+          <div className="grid grid-cols-2 gap-6 border-t border-slate-100 pt-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:border-slate-200 lg:pl-8 lg:pt-0">
+            <div>
+              <div className="text-xs font-medium text-slate-500">Recommended Reach</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
+                {activeUplift.heterogeneity_detected
+                  ? `Top ${activeUplift.optimal_target_pct}%`
+                  : `${activeUplift.optimal_target_pct}% (All)`}
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                Send cost: {fmtUsd(activeUplift.contact_cost_per_user)}/user
+              </div>
             </div>
-            <div className="mt-1 text-xs text-slate-500 tabular-nums">
-              Cost: {fmtUsd(activeUplift.contact_cost_per_user)}/user
+            <div>
+              <div className="text-xs font-medium text-slate-500">Saved vs. Blanket Blast</div>
+              <div
+                className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
+                  activeUplift.heterogeneity_detected && activeUplift.incremental_gain_vs_blanket > 0
+                    ? "text-emerald-600"
+                    : "text-slate-600"
+                }`}
+              >
+                +{fmtUsd(activeUplift.incremental_gain_vs_blanket)}
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                {activeUplift.heterogeneity_detected ? "Verified incremental gain" : "No noise overfitting"}
+              </div>
             </div>
-          </div>
-
-          <div className="lg:px-6">
-            <div className="text-xs font-medium text-slate-500">Gain vs 100% Blanket</div>
-            <div
-              className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
-                activeUplift.heterogeneity_detected && activeUplift.incremental_gain_vs_blanket > 0
-                  ? "text-emerald-600"
-                  : "text-slate-600"
-              }`}
-            >
-              +{fmtUsd(activeUplift.incremental_gain_vs_blanket)}
-            </div>
-            <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-              {activeUplift.heterogeneity_detected
-                ? `${fmtUsd(activeUplift.optimal_net_margin)} vs ${fmtUsd(activeUplift.blanket_net_margin)}`
-                : "Signal < 2σ — subset savings suppressed"}
-            </div>
-          </div>
-
-          <div className="lg:pl-6">
-            <div className="text-xs font-medium text-slate-500">Control vs Test Overlap</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
-              {activeUplift.positivity_overlap_pct}%
-            </div>
-            <div className="mt-1 text-xs text-slate-500">Matched randomized coverage</div>
           </div>
         </div>
 
@@ -731,22 +755,25 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                {activeUplift.buckets.map((b) => (
-                  <tr key={b.bucket}>
-                    <td className="py-2 pr-2 font-sans">
-                      <div className="font-medium text-[#0F172A]">{b.bucket}</div>
-                      <div className="text-[11px] text-slate-500">{BUCKET_NOTES[b.bucket]}</div>
-                    </td>
-                    <td className="py-2 text-right text-slate-500">{fmtPct(b.share_pct, 1)}</td>
-                    <td
-                      className={`py-2 text-right font-medium ${
-                        b.observed_uplift >= 0 ? "text-emerald-600" : "text-red-600"
-                      }`}
-                    >
-                      {fmtUpliftVal(b.observed_uplift)}
-                    </td>
-                  </tr>
-                ))}
+                {activeUplift.buckets.map((b) => {
+                  const disp = getBucketDisplay(b.bucket, b.observed_uplift);
+                  return (
+                    <tr key={b.bucket}>
+                      <td className="py-2 pr-2 font-sans">
+                        <div className="font-medium text-[#0F172A]">{disp.title}</div>
+                        <div className="text-[11px] text-slate-500">{disp.note}</div>
+                      </td>
+                      <td className="py-2 text-right text-slate-500">{fmtPct(b.share_pct, 1)}</td>
+                      <td
+                        className={`py-2 text-right font-medium ${
+                          b.observed_uplift >= 0 ? "text-emerald-600" : "text-red-600"
+                        }`}
+                      >
+                        {fmtUpliftVal(b.observed_uplift)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

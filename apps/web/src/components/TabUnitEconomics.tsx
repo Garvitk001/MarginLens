@@ -85,6 +85,7 @@ export function TabUnitEconomics({
 }: Props) {
   const [discountPct, setDiscountPct] = useState<number>(0);
   const [shipReliefUsd, setShipReliefUsd] = useState<number>(0);
+  const [consolidateBoxes, setConsolidateBoxes] = useState<boolean>(false);
   const [detailTab, setDetailTab] = useState<DetailSection>("trend_leaks");
   const [bleedSort, setBleedSort] = useState<{ key: BleederSortKey; asc: boolean }>({
     key: "direct_return_writeoff_usd",
@@ -140,17 +141,21 @@ export function TabUnitEconomics({
   }, [waterfall]);
 
   const whatIf = useMemo(() => {
-    const cappedShipRelief = Math.min(kpis.settled_shipping_usd, shipReliefUsd * kpis.settled_items);
+    const splitSaving = consolidateBoxes ? kpis.consolidation_savings_usd : 0;
+    const totalShipRelief = Math.min(
+      kpis.settled_shipping_usd,
+      shipReliefUsd * kpis.settled_items + splitSaving
+    );
     const simCm2 =
       kpis.settled_net_rev_usd * (1 - discountPct / 100) -
       kpis.settled_cogs_usd -
       kpis.settled_shipping_usd -
       kpis.settled_fulfill_pg_usd +
-      cappedShipRelief;
+      totalShipRelief;
     const simPct = kpis.settled_gmv_usd > 0 ? (simCm2 / kpis.settled_gmv_usd) * 100 : 0;
     const delta = simCm2 - kpis.settled_cm2_usd;
     return { simCm2, simPct, delta };
-  }, [kpis, discountPct, shipReliefUsd]);
+  }, [kpis, discountPct, shipReliefUsd, consolidateBoxes]);
 
   const sortedBleeders = useMemo(() => {
     const copy = [...return_pareto];
@@ -166,6 +171,8 @@ export function TabUnitEconomics({
   }
 
   const isFiltered = dcFilter !== "ALL" || categoryFilter !== "ALL";
+  const displayedReturnRate = kpis.active_return_rate_pct ?? kpis.return_rate_pct;
+  const displayedItemCount = kpis.active_items ?? kpis.settled_items;
 
   return (
     <div className="space-y-8">
@@ -176,7 +183,7 @@ export function TabUnitEconomics({
             [
               { id: "settled", label: "Completed Orders" },
               { id: "proxy", label: "Incl. In-Transit (Est.)" },
-              { id: "stress", label: "2x Return Stress" },
+              { id: "stress", label: "Freight Rate Stress" },
             ] as const
           ).map((opt) => (
             <button
@@ -260,91 +267,62 @@ export function TabUnitEconomics({
         </div>
       )}
 
-      {/* Plain-English Profit Diagnosis */}
-      <div className="rounded-md border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-700">
-        <span className="font-semibold text-[#0F172A]">Store Profit Diagnosis:</span> From{" "}
-        <span className="font-mono font-semibold text-[#0F172A]">
-          {fmtUsd(kpis.settled_gmv_usd)}
-        </span>{" "}
-        in completed orders,{" "}
-        <span className="font-mono font-semibold text-red-600">
-          {fmtUsd(kpis.settled_gmv_usd - kpis.settled_net_rev_usd)}
-        </span>{" "}
-        ({fmtPct(kpis.return_rate_pct)} return rate) was lost to returns and{" "}
-        <span className="font-mono font-semibold text-[#0F172A]">
-          {fmtUsd(kpis.settled_shipping_usd + kpis.settled_fulfill_pg_usd)}
-        </span>{" "}
-        to modeled shipping &amp; payment fees — leaving{" "}
-        <span className="font-mono font-semibold text-[#0F172A]">
-          {fmtUsd(kpis.settled_cm2_usd)} ({fmtPct(kpis.settled_cm2_pct)})
-        </span>{" "}
-        net profit, with{" "}
-        <span className="font-mono font-semibold text-emerald-700">
-          {fmtUsd(kpis.consolidation_savings_usd)}
-        </span>{" "}
-        recoverable by consolidating multi-warehouse shipments.
-      </div>
-
-      {/* Flush 4-Metric Ledger Strip */}
-      <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-slate-200">
-        <div className="lg:pr-6">
-          <div className="text-xs font-medium text-slate-500">
-            {mode === "settled" ? "Completed Gross Sales" : "Gross Sales (Incl. In-Transit)"}
-          </div>
-          <div className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-[#0F172A] tabular-nums">
-            {fmtUsd(kpis.active_gmv_usd)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {fmtInt(kpis.settled_items)} completed · {fmtInt(kpis.in_flight_items)} in transit
-          </div>
-        </div>
-
-        <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">
+      {/* Asymmetric Executive P&L Overview */}
+      <div className="grid grid-cols-1 gap-8 border-b border-slate-200 pb-7 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-6">
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
             {mode === "settled"
-              ? "Net Contribution Profit"
+              ? "Completed Orders P&L"
               : mode === "proxy"
-                ? "Est. Net Profit (Incl. In-Transit)"
-                : "2x Return Stress Net Profit"}
+                ? "Completed + In-Transit Estimate"
+                : "Higher Carrier Freight Stress Scenario"}
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2.5">
-            <span className="font-mono text-[26px] font-semibold tracking-tight text-[#0F172A] tabular-nums">
+          <div className="mt-2 flex flex-wrap items-baseline gap-3">
+            <span className="font-mono text-3xl font-semibold tracking-tight text-[#0F172A] tabular-nums">
               {fmtUsd(kpis.active_cm2_usd)}
             </span>
             <span
-              className={`font-mono text-xs font-semibold tabular-nums ${kpis.active_cm2_pct >= 10 ? "text-emerald-600" : "text-amber-700"
-                }`}
+              className={`rounded px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
+                kpis.active_cm2_pct >= 10
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-amber-50 text-amber-800"
+              }`}
             >
-              {fmtPct(kpis.active_cm2_pct)}
+              {fmtPct(kpis.active_cm2_pct)} Net Margin
             </span>
           </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            Shipping &amp; payment fees modeled per item
-          </div>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            Out of <span className="font-mono font-medium text-[#0F172A]">{fmtUsd(kpis.active_gmv_usd)}</span> gross sales ({fmtInt(displayedItemCount)} items), returns and modeled shipping/payment fees leave <span className="font-mono font-medium text-[#0F172A]">{fmtUsd(kpis.active_cm2_usd)}</span> net profit.
+          </p>
         </div>
 
-        <div className="lg:px-6">
-          <div className="text-xs font-medium text-slate-500">Customer Return Rate</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-[26px] font-semibold tracking-tight text-red-600 tabular-nums">
-              {fmtPct(kpis.return_rate_pct)}
-            </span>
-            <span className="text-xs text-slate-500 tabular-nums">
-              ({fmtInt(kpis.returned_items)} items)
-            </span>
+        <div className="grid grid-cols-3 gap-5 border-t border-slate-100 pt-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:border-slate-200 lg:pl-8 lg:pt-0">
+          <div>
+            <div className="text-[11px] font-medium text-slate-500">Return Rate</div>
+            <div className="mt-1 font-mono text-xl font-semibold text-red-600 tabular-nums">
+              {fmtPct(displayedReturnRate)}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+              {fmtInt(kpis.returned_items)} returned
+            </div>
           </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {fmtUsd(kpis.settled_gmv_usd - kpis.settled_net_rev_usd)} refunded revenue
-          </div>
-        </div>
 
-        <div className="lg:pl-6">
-          <div className="text-xs font-medium text-slate-500">Split-Box Savings Potential</div>
-          <div className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-emerald-600 tabular-nums">
-            {fmtUsd(kpis.consolidation_savings_usd)}
+          <div>
+            <div className="text-[11px] font-medium text-slate-500">Refunded Sales</div>
+            <div className="mt-1 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
+              {fmtCompactUsd(kpis.settled_gmv_usd - kpis.settled_net_rev_usd)}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500">On finalized orders</div>
           </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            {fmtInt(kpis.split_shipment_items)} items split across warehouses
+
+          <div>
+            <div className="text-[11px] font-medium text-slate-500">Split-Box Recovery</div>
+            <div className="mt-1 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
+              {fmtCompactUsd(kpis.consolidation_savings_usd)}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+              {fmtInt(kpis.split_shipment_items)} split items
+            </div>
           </div>
         </div>
       </div>
@@ -416,6 +394,7 @@ export function TabUnitEconomics({
               onClick={() => {
                 setDiscountPct(0);
                 setShipReliefUsd(0);
+                setConsolidateBoxes(false);
               }}
               className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0F172A]"
             >
@@ -429,6 +408,7 @@ export function TabUnitEconomics({
               onClick={() => {
                 setDiscountPct(10);
                 setShipReliefUsd(0);
+                setConsolidateBoxes(false);
               }}
               className="rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50"
             >
@@ -439,10 +419,22 @@ export function TabUnitEconomics({
               onClick={() => {
                 setDiscountPct(0);
                 setShipReliefUsd(2);
+                setConsolidateBoxes(false);
               }}
               className="rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50"
             >
               $2.00/item Ship Relief
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDiscountPct(0);
+                setShipReliefUsd(0);
+                setConsolidateBoxes(true);
+              }}
+              className="rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F172A] hover:bg-slate-100"
+            >
+              Consolidate Boxes
             </button>
           </div>
 
@@ -491,6 +483,23 @@ export function TabUnitEconomics({
               />
             </div>
 
+            <label className="flex cursor-pointer items-center justify-between rounded border border-slate-200 bg-white px-3 py-2 text-xs">
+              <span className="font-medium text-[#0F172A]">
+                Consolidate split-warehouse orders
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-medium text-emerald-700">
+                  +{fmtCompactUsd(kpis.consolidation_savings_usd)}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={consolidateBoxes}
+                  onChange={(e) => setConsolidateBoxes(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[#2563EB]"
+                />
+              </span>
+            </label>
+
             <div className="grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
               <div>
                 <div className="text-[11px] font-medium text-slate-500">Projected Profit</div>
@@ -523,7 +532,7 @@ export function TabUnitEconomics({
 
             {whatIf.simCm2 < 0 && (
               <div className="border-l-2 border-red-600 bg-red-50/80 px-3 py-2 text-xs text-red-700">
-                A {discountPct.toFixed(1)}% blanket discount turns profit negative. Switch to targeted promos in Experiments &amp; AI.
+                A {discountPct.toFixed(1)}% blanket discount turns profit negative. Check Campaign Audit to target only persuadable shoppers.
               </div>
             )}
           </div>
