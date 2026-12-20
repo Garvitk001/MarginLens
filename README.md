@@ -2,6 +2,9 @@
 
 **Domain-Isolated E-Commerce Profit Leakage, Clickstream Funnel, CUPED Experimentation, Causal Promo Uplift, and Zero-Hallucination AI Root-Cause Platform.**
 
+- **Live Web App (Vercel):** [margin-lens-nine.vercel.app](https://margin-lens-nine.vercel.app)
+- **Master Specification:** [MARGINLENS_MASTER_SPEC.md](MARGINLENS_MASTER_SPEC.md)
+
 MarginLens closes the full analytics-to-decision loop across **6 real e-commerce, logistics, clickstream, and RCT datasets** (~18M+ raw rows converted out-of-core to ZSTD Parquet & DuckDB) without cross-schema contamination, synthetic metric blending, or ungrounded LLM math.
 
 ---
