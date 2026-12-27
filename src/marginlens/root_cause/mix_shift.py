@@ -274,6 +274,11 @@ def analyze_warehouse_mix_shift(
     finally:
         con.close()
 
+    if period_prev >= period_curr:
+        raise ValueError(
+            f"Baseline month ({period_prev}) must be earlier than comparison month ({period_curr})."
+        )
+
     df_prev = df[df["period"] == period_prev]
     df_curr = df[df["period"] == period_curr]
     report = decompose_kpi_mix_shift(

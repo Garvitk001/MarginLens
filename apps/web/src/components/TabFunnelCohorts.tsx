@@ -12,7 +12,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowUpDown, Download } from "lucide-react";
+import { Download } from "lucide-react";
+import { SortableTh } from "@/components/ui/SortableTh";
 import type { FunnelCohortsPayload } from "@/types/marginlens";
 import { downloadCsv, fmtInt, fmtPct, fmtUsd } from "@/lib/format";
 
@@ -259,44 +260,29 @@ export function TabFunnelCohorts({ data }: Props) {
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                 <th className="py-2 pr-3">Category</th>
-                <th className="py-2 px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => toggleCatSort("view_sessions")}
-                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                  >
-                    Product Views <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="py-2 px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => toggleCatSort("view_to_cart_pct")}
-                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                  >
-                    View → Cart <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
+                <SortableTh
+                  label="Product Views"
+                  active={catSort.key === "view_sessions"}
+                  onClick={() => toggleCatSort("view_sessions")}
+                />
+                <SortableTh
+                  label="View → Cart"
+                  active={catSort.key === "view_to_cart_pct"}
+                  onClick={() => toggleCatSort("view_to_cart_pct")}
+                />
                 <th className="py-2 px-3 text-right">Cart → Buy</th>
                 <th className="py-2 px-3 text-right">1-Click Buys</th>
-                <th className="py-2 px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => toggleCatSort("overall_conv_pct")}
-                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                  >
-                    Total Conv <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="py-2 pl-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => toggleCatSort("total_purchase_gmv_usd")}
-                    className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                  >
-                    Sales Volume <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
+                <SortableTh
+                  label="Total Conv"
+                  active={catSort.key === "overall_conv_pct"}
+                  onClick={() => toggleCatSort("overall_conv_pct")}
+                />
+                <SortableTh
+                  label="Sales Volume"
+                  active={catSort.key === "total_purchase_gmv_usd"}
+                  onClick={() => toggleCatSort("total_purchase_gmv_usd")}
+                  className="py-2 pl-3"
+                />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-mono tabular-nums">

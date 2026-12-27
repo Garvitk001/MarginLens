@@ -11,7 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, Check, Play, X } from "lucide-react";
+import { Check, Play, X } from "lucide-react";
+import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import type { DataProvenanceMode, ExperimentReport, UpliftBenchmark } from "@/types/marginlens";
 import { fmtCompactUsd, fmtConfidenceFromPval, fmtInt, fmtPct, fmtPval, fmtUsd } from "@/lib/format";
 import { runLiveExperimentSimulation } from "@/lib/api";
@@ -310,9 +311,11 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
             <div className="text-right">
               <div
                 className={`font-mono text-2xl font-semibold tabular-nums ${
-                  activeExperiment.final_primary.absolute_lift >= 0
-                    ? "text-emerald-700"
-                    : "text-red-600"
+                  activeExperiment.final_primary.absolute_lift < 0
+                    ? "text-red-600"
+                    : activeExperiment.verdict === "HOLD"
+                      ? "text-amber-700"
+                      : "text-emerald-700"
                 }`}
               >
                 {fmtMetricDelta(activeExperiment.final_primary.absolute_lift)}{" "}
@@ -322,7 +325,9 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                 </span>
               </div>
               <div className="text-xs text-slate-600">
-                {fmtConfidenceFromPval(activeExperiment.final_primary.p_value_welch)}
+                {activeExperiment.verdict === "HOLD"
+                  ? "Underpowered / Review Needed"
+                  : fmtConfidenceFromPval(activeExperiment.final_primary.p_value_welch)}
                 {showTechnicalStats && (
                   <span className="ml-2 font-mono text-[11px] text-slate-500">
                     (p={fmtPval(activeExperiment.final_primary.p_value_welch)})
@@ -446,12 +451,7 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
         </div>
         )}
 
-        {simNote && (
-          <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            <span>{simNote}</span>
-          </div>
-        )}
+        {simNote && <NoticeBanner>{simNote}</NoticeBanner>}
 
         {/* Eppo/Statsig Compact 6-Gate Audit Table (Replaces 6 Identical Grid Cards) */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -776,6 +776,15 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                 })}
               </tbody>
             </table>
+            {activeUplift.model_type === "dr_learner" &&
+              activeUplift.heterogeneity_detected &&
+              activeUplift.buckets.some(
+                (b) => b.bucket === "Sleeping Dogs" && b.observed_uplift > 0.5
+              ) && (
+                <p className="text-[11px] leading-relaxed text-slate-500">
+                  Note: Propensity-weighted DR isolates a high-variance tail subgroup; switch to T-Learner for monotonic tier ordering.
+                </p>
+              )}
           </div>
         </div>
       </section>

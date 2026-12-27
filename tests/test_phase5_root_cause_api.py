@@ -121,13 +121,20 @@ def test_fastapi_endpoints_reconcile_to_reference_kpis():
     assert ov["kpis"]["consolidation_savings_usd"] == 152827.01
     assert ov["what_if"]["simulated_cm2_usd"] == -70948.67
 
-    # High shipping relief ($10/item) must never exceed actual settled_shipping_usd (never fabricate negative ship cost)
+    # High shipping relief ($10/item) globally is under ~$10.99/item avg settled freight
     r_cap = client.get("/api/overview", params={"mode": "settled", "shipping_relief_per_item_usd": 10.0})
     assert r_cap.status_code == 200
     cap_ov = r_cap.json()
+    assert cap_ov["what_if"]["shipping_cap_hit"] is False
     assert cap_ov["what_if"]["delta_vs_baseline_usd"] <= cap_ov["kpis"]["settled_shipping_usd"] + 0.02
 
-    # On low-shipping categories (e.g., Socks where avg ship/item < $10), relief caps cleanly at settled_shipping_usd
+    # Service-layer cap ($15/item > ~$10.99 avg settled freight) must flag shipping_cap_hit=True and cap relief at settled_shipping_usd
+    from apps.api.services import get_overview_payload
+    svc_cap = get_overview_payload(mode="settled", shipping_relief_per_item_usd=15.0)
+    assert svc_cap["what_if"]["shipping_cap_hit"] is True
+    assert abs(svc_cap["what_if"]["delta_vs_baseline_usd"] - svc_cap["kpis"]["settled_shipping_usd"]) <= 0.02
+
+    # On Socks, verify relief never exceeds settled_shipping_usd
     r_socks = client.get("/api/overview", params={"mode": "settled", "category": "Socks", "shipping_relief_per_item_usd": 10.0})
     assert r_socks.status_code == 200
     socks_ov = r_socks.json()
@@ -219,3 +226,16 @@ def test_fastapi_endpoints_reconcile_to_reference_kpis():
         json={"dataset_id": "thelook", "dimension": "category", "kpi_mode": "cm2_settled", "category": "Outerwear"},
     )
     assert r_same_dim.status_code == 400
+
+    # Backward or equal period comparison must return 400
+    r_bad_period = client.post(
+        "/api/root-cause/brief",
+        json={
+            "dataset_id": "thelook",
+            "dimension": "category",
+            "kpi_mode": "cm2_settled",
+            "period_prev": "2023-12-01",
+            "period_curr": "2023-10-01",
+        },
+    )
+    assert r_bad_period.status_code == 400

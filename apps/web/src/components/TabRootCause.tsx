@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, ArrowUpDown, Check, CheckCircle2, Copy, Download, RefreshCw } from "lucide-react";
+import { Check, CheckCircle2, Copy, Download, RefreshCw } from "lucide-react";
+import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { SortableTh } from "@/components/ui/SortableTh";
 import type { DataProvenanceMode, RootCauseBundle } from "@/types/marginlens";
 import { downloadCsv, fmtBps, fmtInt, fmtPct, fmtPp } from "@/lib/format";
 import { runRootCauseBrief } from "@/lib/api";
@@ -23,6 +25,12 @@ const DIM_LABELS: Record<string, string> = {
   customer_state: "Customer State (Brazil)",
   category_english: "Product Category (Brazil)",
 };
+
+function formatGenerationMode(mode: string): string {
+  if (mode === "VERIFIED_LLM_GEMINI") return "Gemini Verified";
+  if (mode === "VERIFIED_LLM_GROQ") return "Groq Verified";
+  return "Deterministic Brief";
+}
 
 function cleanArrows(text: string): string {
   return text.replaceAll("->", "→");
@@ -73,6 +81,10 @@ export function TabRootCause({
   }
 
   async function handleRunAnalysis() {
+    if (periodPrev && periodCurr && periodPrev >= periodCurr) {
+      setErrorMsg("Baseline Month must be earlier than Compare Month.");
+      return;
+    }
     setLoading(true);
     setNote(null);
     setErrorMsg(null);
@@ -215,10 +227,17 @@ export function TabRootCause({
                 <label className="block text-[11px] font-medium text-slate-500">Baseline Month</label>
                 <select
                   value={periodPrev || report.period_prev}
-                  onChange={(e) => setPeriodPrev(e.target.value)}
+                  onChange={(e) => {
+                    const nextPrev = e.target.value;
+                    setPeriodPrev(nextPrev);
+                    if (periodCurr && nextPrev >= periodCurr && report.available_periods) {
+                      const newer = report.available_periods.find((m) => m > nextPrev);
+                      if (newer) setPeriodCurr(newer);
+                    }
+                  }}
                   className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 font-mono text-xs text-[#0F172A]"
                 >
-                  {report.available_periods!.map((m) => (
+                  {report.available_periods!.slice(1).map((m) => (
                     <option key={m} value={m}>
                       {m.slice(0, 7)}
                     </option>
@@ -233,7 +252,7 @@ export function TabRootCause({
                   className="mt-1 h-8 rounded border border-slate-200 bg-white px-2 font-mono text-xs text-[#0F172A]"
                 >
                   {report.available_periods!.map((m) => (
-                    <option key={m} value={m}>
+                    <option key={m} value={m} disabled={Boolean(periodPrev && m <= periodPrev)}>
                       {m.slice(0, 7)}
                     </option>
                   ))}
@@ -297,19 +316,9 @@ export function TabRootCause({
         </button>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 border-l-2 border-red-600 bg-red-50/80 px-3 py-2 text-xs text-red-700">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {errorMsg && <NoticeBanner tone="error">{errorMsg}</NoticeBanner>}
 
-      {note && (
-        <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>{note}</span>
-        </div>
-      )}
+      {note && <NoticeBanner>{note}</NoticeBanner>}
 
       {/* Clean Plain-English Variance Summary Header */}
       <div className="grid grid-cols-1 gap-6 border-b border-slate-200 pb-6 lg:grid-cols-12 lg:items-end">
@@ -356,7 +365,12 @@ export function TabRootCause({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <article className="rounded-lg border border-slate-200 bg-slate-50/50 p-6 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <h2 className="text-sm font-semibold text-[#0F172A]">Monday Executive Memo</h2>
+            <div>
+              <h2 className="text-sm font-semibold text-[#0F172A]">Monday Executive Memo</h2>
+              <div className="mt-0.5 text-[11px] text-slate-500">
+                {formatGenerationMode(brief.generation_mode)}
+              </div>
+            </div>
             <div className="flex items-center gap-3">
               <span
                 className={`inline-flex items-center gap-1 text-xs font-medium ${brief.verification_passed ? "text-emerald-700" : "text-red-600"
@@ -454,33 +468,24 @@ export function TabRootCause({
                 <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                   <th className="py-2 pr-3">{DIM_LABELS[report.dimension] ?? report.dimension}</th>
                   <th className="py-2 px-2 text-right">Prev → Curr</th>
-                  <th className="py-2 px-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => toggleRcSort("rate_effect_bps")}
-                      className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                    >
-                      Ops/Rate (pp) <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </th>
-                  <th className="py-2 px-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => toggleRcSort("mix_plus_inter")}
-                      className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                    >
-                      Mix Impact (pp) <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </th>
-                  <th className="py-2 pl-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => toggleRcSort("total_effect_bps")}
-                      className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                    >
-                      Net Impact <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </th>
+                  <SortableTh
+                    label="Ops/Rate (pp)"
+                    active={rcSort.key === "rate_effect_bps"}
+                    onClick={() => toggleRcSort("rate_effect_bps")}
+                    className="py-2 px-2"
+                  />
+                  <SortableTh
+                    label="Mix Impact (pp)"
+                    active={rcSort.key === "mix_plus_inter"}
+                    onClick={() => toggleRcSort("mix_plus_inter")}
+                    className="py-2 px-2"
+                  />
+                  <SortableTh
+                    label="Net Impact"
+                    active={rcSort.key === "total_effect_bps"}
+                    onClick={() => toggleRcSort("total_effect_bps")}
+                    className="py-2 pl-2"
+                  />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-mono tabular-nums">

@@ -101,6 +101,7 @@ export interface OverviewPayload {
     simulated_cm2_usd: number;
     simulated_cm2_pct: number;
     delta_vs_baseline_usd: number;
+    shipping_cap_hit?: boolean;
   };
   waterfall: WaterfallStep[];
   monthly_trend: MonthlyTrendRow[];

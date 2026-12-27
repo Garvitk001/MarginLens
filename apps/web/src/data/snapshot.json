@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-20T06:24:03.337505+00:00",
+  "generated_at_utc": "2026-12-27T07:36:40.022509+00:00",
   "provenance": "STATIC_SNAPSHOT_EXPORTED_FROM_DUCKDB",
   "overview": {
     "settled": {
@@ -87,7 +87,8 @@
         "baseline_settled_cm2_usd": 200629.7,
         "simulated_cm2_usd": 200629.7,
         "simulated_cm2_pct": 5.26,
-        "delta_vs_baseline_usd": 0.0
+        "delta_vs_baseline_usd": 0.0,
+        "shipping_cap_hit": false
       },
       "waterfall": [
         {
@@ -1168,7 +1169,8 @@
         "baseline_settled_cm2_usd": 200629.7,
         "simulated_cm2_usd": 200629.7,
         "simulated_cm2_pct": 5.26,
-        "delta_vs_baseline_usd": 0.0
+        "delta_vs_baseline_usd": 0.0,
+        "shipping_cap_hit": false
       },
       "waterfall": [
         {
@@ -2249,7 +2251,8 @@
         "baseline_settled_cm2_usd": 200629.7,
         "simulated_cm2_usd": 200629.7,
         "simulated_cm2_pct": 5.26,
-        "delta_vs_baseline_usd": 0.0
+        "delta_vs_baseline_usd": 0.0,
+        "shipping_cap_hit": false
       },
       "waterfall": [
         {

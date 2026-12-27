@@ -1,8 +1,11 @@
 """MarginLens FastAPI Backend Server (DuckDB + Phase 4/5 Analytics)."""
 
+from collections import defaultdict, deque
 import os
-from typing import Any, Dict, List, Literal, Optional
-from fastapi import FastAPI, HTTPException, Query, Response
+import threading
+import time
+from typing import Any, Deque, Dict, List, Literal, Optional
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -38,6 +41,29 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+_POST_RATE_LOCK = threading.Lock()
+_POST_RATE_BUCKETS: Dict[str, Deque[float]] = defaultdict(deque)
+_POST_LIMIT_PER_MIN = int(os.getenv("POST_RATE_LIMIT_PER_MIN", "45"))
+
+
+def _enforce_post_rate_limit(request: Request) -> None:
+    """Protect CPU/LLM POST endpoints against burst abuse on small containers."""
+    client_host = request.client.host if request.client else "unknown"
+    if client_host in ("testclient",):
+        return
+    now = time.monotonic()
+    with _POST_RATE_LOCK:
+        bucket = _POST_RATE_BUCKETS[client_host]
+        while bucket and now - bucket[0] > 60.0:
+            bucket.popleft()
+        if len(bucket) >= _POST_LIMIT_PER_MIN:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many simulation or brief requests; please wait a moment before retrying.",
+            )
+        bucket.append(now)
 
 
 class ExperimentSimulateRequest(BaseModel):
@@ -94,7 +120,7 @@ def api_overview(
     dc_name: Optional[str] = Query(default=None),
     category: Optional[str] = Query(default=None),
     discount_pct: float = Query(default=0.0, ge=0.0, le=25.0),
-    shipping_relief_per_item_usd: float = Query(default=0.0, ge=0.0, le=10.0),
+    shipping_relief_per_item_usd: float = Query(default=0.0, ge=0.0, le=20.0),
 ) -> Dict[str, Any]:
     return get_overview_payload(
         mode=mode,
@@ -121,7 +147,8 @@ def api_experiments() -> List[Dict[str, Any]]:
 
 
 @app.post("/api/experiments/simulate")
-def api_experiments_simulate(req: ExperimentSimulateRequest) -> Dict[str, Any]:
+def api_experiments_simulate(req: ExperimentSimulateRequest, request: Request) -> Dict[str, Any]:
+    _enforce_post_rate_limit(request)
     try:
         return simulate_experiment(
             scenario=req.scenario,
@@ -139,7 +166,8 @@ def api_uplift() -> List[Dict[str, Any]]:
 
 
 @app.post("/api/root-cause/brief")
-def api_root_cause_brief(req: RootCauseRequest) -> Dict[str, Any]:
+def api_root_cause_brief(req: RootCauseRequest, request: Request) -> Dict[str, Any]:
+    _enforce_post_rate_limit(request)
     try:
         return compute_root_cause_brief(
             dataset_id=req.dataset_id,

@@ -120,8 +120,10 @@ def get_overview_payload(
 
         # What-If Simulation on Settled Basket (reconciles exactly to Power BI DAX CappedShipRelief measure)
         disc_clamped = max(0.0, min(25.0, float(discount_pct)))
-        relief_clamped = max(0.0, min(10.0, float(shipping_relief_per_item_usd)))
-        capped_ship_relief = min(s_ship, relief_clamped * settled_items)
+        relief_clamped = max(0.0, min(20.0, float(shipping_relief_per_item_usd)))
+        raw_ship_relief = relief_clamped * settled_items
+        capped_ship_relief = min(s_ship, raw_ship_relief)
+        shipping_cap_hit = bool(s_ship > 0 and raw_ship_relief > s_ship + 1e-6)
         whatif_cm2 = round(
             (s_net_rev * (1.0 - disc_clamped / 100.0))
             - s_cogs
@@ -313,6 +315,7 @@ def get_overview_payload(
                 "simulated_cm2_usd": whatif_cm2,
                 "simulated_cm2_pct": whatif_cm2_pct,
                 "delta_vs_baseline_usd": round(whatif_cm2 - s_cm2, 2),
+                "shipping_cap_hit": shipping_cap_hit,
             },
             "waterfall": waterfall,
             "monthly_trend": trend_rows,

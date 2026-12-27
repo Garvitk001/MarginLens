@@ -14,7 +14,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, ArrowUpDown, Download, RotateCcw, X } from "lucide-react";
+import { Download, RotateCcw, X } from "lucide-react";
+import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { SortableTh } from "@/components/ui/SortableTh";
 import type {
   DataProvenanceMode,
   EconomicsMode,
@@ -142,10 +144,10 @@ export function TabUnitEconomics({
 
   const whatIf = useMemo(() => {
     const splitSaving = consolidateBoxes ? kpis.consolidation_savings_usd : 0;
-    const totalShipRelief = Math.min(
-      kpis.settled_shipping_usd,
-      shipReliefUsd * kpis.settled_items + splitSaving
-    );
+    const requestedRelief = shipReliefUsd * kpis.settled_items + splitSaving;
+    const totalShipRelief = Math.min(kpis.settled_shipping_usd, requestedRelief);
+    const shippingCapHit =
+      kpis.settled_shipping_usd > 0 && requestedRelief > kpis.settled_shipping_usd + 0.01;
     const simCm2 =
       kpis.settled_net_rev_usd * (1 - discountPct / 100) -
       kpis.settled_cogs_usd -
@@ -154,7 +156,7 @@ export function TabUnitEconomics({
       totalShipRelief;
     const simPct = kpis.settled_gmv_usd > 0 ? (simCm2 / kpis.settled_gmv_usd) * 100 : 0;
     const delta = simCm2 - kpis.settled_cm2_usd;
-    return { simCm2, simPct, delta };
+    return { simCm2, simPct, delta, shippingCapHit };
   }, [kpis, discountPct, shipReliefUsd, consolidateBoxes]);
 
   const sortedBleeders = useMemo(() => {
@@ -260,12 +262,7 @@ export function TabUnitEconomics({
         </div>
       )}
 
-      {filterNote && (
-        <div className="flex items-center gap-2 border-l-2 border-amber-500 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>{filterNote}</span>
-        </div>
-      )}
+      {filterNote && <NoticeBanner>{filterNote}</NoticeBanner>}
 
       {/* Asymmetric Executive P&L Overview */}
       <div className="grid grid-cols-1 gap-8 border-b border-slate-200 pb-7 lg:grid-cols-12 lg:items-end">
@@ -530,10 +527,16 @@ export function TabUnitEconomics({
               </div>
             </div>
 
+            {whatIf.shippingCapHit && (
+              <NoticeBanner>
+                Total shipping savings capped at 100% of settled freight ({fmtUsd(kpis.settled_shipping_usd)}).
+              </NoticeBanner>
+            )}
+
             {whatIf.simCm2 < 0 && (
-              <div className="border-l-2 border-red-600 bg-red-50/80 px-3 py-2 text-xs text-red-700">
+              <NoticeBanner tone="error">
                 A {discountPct.toFixed(1)}% blanket discount turns profit negative. Check Campaign Audit to target only persuadable shoppers.
-              </div>
+              </NoticeBanner>
             )}
           </div>
         </div>
@@ -667,33 +670,22 @@ export function TabUnitEconomics({
                     <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                       <th className="py-2 pr-3">Warehouse</th>
                       <th className="py-2 px-3">Category</th>
-                      <th className="py-2 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => toggleBleedSort("return_rate_pct")}
-                          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                        >
-                          Return Rate <ArrowUpDown className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="py-2 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => toggleBleedSort("direct_return_writeoff_usd")}
-                          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                        >
-                          Return Loss <ArrowUpDown className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="py-2 pl-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => toggleBleedSort("net_settled_cm2_usd")}
-                          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
-                        >
-                          Net Profit <ArrowUpDown className="h-3 w-3" />
-                        </button>
-                      </th>
+                      <SortableTh
+                        label="Return Rate"
+                        active={bleedSort.key === "return_rate_pct"}
+                        onClick={() => toggleBleedSort("return_rate_pct")}
+                      />
+                      <SortableTh
+                        label="Return Loss"
+                        active={bleedSort.key === "direct_return_writeoff_usd"}
+                        onClick={() => toggleBleedSort("direct_return_writeoff_usd")}
+                      />
+                      <SortableTh
+                        label="Net Profit"
+                        active={bleedSort.key === "net_settled_cm2_usd"}
+                        onClick={() => toggleBleedSort("net_settled_cm2_usd")}
+                        className="py-2 pl-3"
+                      />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono tabular-nums">

@@ -97,6 +97,24 @@ export default function MarginLensPage() {
   const [uplift, setUplift] = useState<UpliftBenchmark[]>(STATIC_SNAPSHOT.uplift);
   const filterSeqRef = useRef<number>(0);
 
+  function selectTab(nextTab: ActiveTab) {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", nextTab);
+      window.history.replaceState({}, "", url.toString());
+    }
+  }
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const param = new URLSearchParams(window.location.search).get("tab");
+      if (param === "economics" || param === "funnel" || param === "experiments" || param === "root_cause") {
+        setActiveTab(param);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     const initSeq = filterSeqRef.current;
@@ -163,7 +181,7 @@ export default function MarginLensPage() {
         return;
       }
       const match = NAV_ITEMS.find((item) => item.keyHint === e.key);
-      if (match) setActiveTab(match.id);
+      if (match) selectTab(match.id);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -226,7 +244,7 @@ export default function MarginLensPage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => selectTab(item.id)}
                   className={`flex shrink-0 items-center justify-between rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors ${
                     active
                       ? "bg-blue-50/90 text-[#1D4ED8]"

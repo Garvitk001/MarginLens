@@ -34,6 +34,6 @@
 
 ## 2. Final Verified Checks (Post-Final Edit)
 
-- **Static Snapshot Export:** [snapshot.json](file:///d:/Project/MarginLens/apps/web/src/data/snapshot.json) (`324.5 KB`, `9` verified root-cause presets exported from DuckDB).
+- **Static Snapshot Export:** [snapshot.json](file:///d:/Project/MarginLens/apps/web/src/data/snapshot.json) (`330.1 KB`, `9` verified root-cause presets exported from DuckDB).
 - **Full Pytest Suite (`.\.venv\Scripts\pytest.exe -v`):** **24 / 24 PASSED** (`3.89s`) across Phases 1–5.
 - **TypeScript + Next.js Production Build (`apps/web/`):** `tsc --noEmit` (`0` errors with `satisfies SnapshotPayload`) and `npm run build` verified cleanly.
