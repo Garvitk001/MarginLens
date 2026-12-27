@@ -173,33 +173,18 @@ export function TabUnitEconomics({
   }
 
   const isFiltered = dcFilter !== "ALL" || categoryFilter !== "ALL";
-  const displayedReturnRate = kpis.active_return_rate_pct ?? kpis.return_rate_pct;
-  const displayedItemCount = kpis.active_items ?? kpis.settled_items;
 
   return (
     <div className="space-y-8">
-      {/* Valuation & Filter Toolbar */}
+      {/* Filter Toolbar + In-Transit Context */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="inline-flex rounded-md bg-slate-100 p-0.5">
-          {(
-            [
-              { id: "settled", label: "Completed Orders" },
-              { id: "proxy", label: "Incl. In-Transit (Est.)" },
-              { id: "stress", label: "Freight Rate Stress" },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => onModeChange(opt.id)}
-              className={`rounded px-3 py-1.5 text-xs font-medium transition-all ${mode === opt.id
-                ? "bg-white text-[#0F172A] shadow-sm"
-                : "text-slate-600 hover:text-[#0F172A]"
-                }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <span className="rounded bg-slate-100 px-2.5 py-1 font-medium text-[#0F172A]">
+            Finalized Orders Only ({fmtInt(kpis.settled_items)} items)
+          </span>
+          <span className="text-slate-400">
+            Excludes {fmtInt(kpis.in_flight_items)} in-transit items (~{fmtCompactUsd(kpis.proxy_cm2_usd)} est. normal / {fmtCompactUsd(kpis.proxy_cm2_stress_usd)} stress)
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -264,61 +249,57 @@ export function TabUnitEconomics({
 
       {filterNote && <NoticeBanner>{filterNote}</NoticeBanner>}
 
-      {/* Asymmetric Executive P&L Overview */}
+      {/* Single-Truth Executive P&L Overview */}
       <div className="grid grid-cols-1 gap-8 border-b border-slate-200 pb-7 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-6">
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            {mode === "settled"
-              ? "Completed Orders P&L"
-              : mode === "proxy"
-                ? "Completed + In-Transit Estimate"
-                : "Higher Carrier Freight Stress Scenario"}
+            Net Profit Kept (Completed Orders)
           </div>
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
             <span className="font-mono text-3xl font-semibold tracking-tight text-[#0F172A] tabular-nums">
-              {fmtUsd(kpis.active_cm2_usd)}
+              {fmtUsd(kpis.settled_cm2_usd)}
             </span>
             <span
               className={`rounded px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
-                kpis.active_cm2_pct >= 10
+                kpis.settled_cm2_pct >= 10
                   ? "bg-emerald-50 text-emerald-700"
                   : "bg-amber-50 text-amber-800"
               }`}
             >
-              {fmtPct(kpis.active_cm2_pct)} Net Margin
+              {fmtPct(kpis.settled_cm2_pct)} Net Margin
             </span>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-600">
-            Out of <span className="font-mono font-medium text-[#0F172A]">{fmtUsd(kpis.active_gmv_usd)}</span> gross sales ({fmtInt(displayedItemCount)} items), returns and modeled shipping/payment fees leave <span className="font-mono font-medium text-[#0F172A]">{fmtUsd(kpis.active_cm2_usd)}</span> net profit.
+            Out of <span className="font-mono font-medium text-[#0F172A]">{fmtUsd(kpis.settled_gmv_usd)}</span> in completed sales ({fmtInt(kpis.settled_items)} items), customer refunds and shipping/payment costs leave only <span className="font-mono font-medium text-[#0F172A]">{fmtUsd(kpis.settled_cm2_usd)}</span> net profit.
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-5 border-t border-slate-100 pt-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:border-slate-200 lg:pl-8 lg:pt-0">
           <div>
-            <div className="text-[11px] font-medium text-slate-500">Return Rate</div>
+            <div className="text-[11px] font-medium text-slate-500">Settled Return Rate</div>
             <div className="mt-1 font-mono text-xl font-semibold text-red-600 tabular-nums">
-              {fmtPct(displayedReturnRate)}
+              {fmtPct(kpis.return_rate_pct)}
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-              {fmtInt(kpis.returned_items)} returned
+              {fmtInt(kpis.returned_items)} of {fmtInt(kpis.settled_items)} settled
             </div>
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-slate-500">Refunded Sales</div>
+            <div className="text-[11px] font-medium text-slate-500">Lost to Refunds</div>
             <div className="mt-1 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
               {fmtCompactUsd(kpis.settled_gmv_usd - kpis.settled_net_rev_usd)}
             </div>
-            <div className="mt-0.5 text-[11px] text-slate-500">On finalized orders</div>
+            <div className="mt-0.5 text-[11px] text-slate-500">Refunded revenue</div>
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-slate-500">Split-Box Recovery</div>
+            <div className="text-[11px] font-medium text-slate-500">Split-Box Savings</div>
             <div className="mt-1 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
               {fmtCompactUsd(kpis.consolidation_savings_usd)}
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-              {fmtInt(kpis.split_shipment_items)} split items
+              If shipped from 1 warehouse
             </div>
           </div>
         </div>
@@ -330,13 +311,11 @@ export function TabUnitEconomics({
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#0F172A]">
-                Completed-Order Cash Bridge
+                Where Every Dollar of Sales Went
               </h2>
-              {mode !== "settled" && (
-                <p className="text-[11px] text-slate-500">
-                  Cash waterfall &amp; simulator are anchored to {fmtUsd(kpis.settled_gmv_usd)} settled orders (in-transit orders excluded until delivered).
-                </p>
-              )}
+              <p className="text-[11px] text-slate-500">
+                Hover any bar to inspect dollar share (shipping &amp; payment fees are modeled per item).
+              </p>
             </div>
             <div className="flex items-center gap-4 text-[11px] text-slate-500">
               <span className="inline-flex items-center gap-1.5">
@@ -385,7 +364,7 @@ export function TabUnitEconomics({
         {/* Clean 2-Lever Simulator with Scenario Presets */}
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#0F172A]">Profit Lever Simulator</h2>
+            <h2 className="text-sm font-semibold text-[#0F172A]">Test Profit Fixes</h2>
             <button
               type="button"
               onClick={() => {
@@ -548,9 +527,9 @@ export function TabUnitEconomics({
           <div className="flex gap-6">
             {(
               [
-                { id: "trend_leaks", label: "Profit Trend & Top Leaks" },
-                { id: "shipping", label: "Shipping Threshold & Split Boxes" },
-                { id: "brazil_sla", label: "Brazil Carrier Benchmark (BRL)" },
+                { id: "trend_leaks", label: "Profit Trend & Top Bleeders" },
+                { id: "shipping", label: "Free-Shipping Cutoff & Split Boxes" },
+                { id: "brazil_sla", label: "External Benchmark: Courier Delays" },
               ] as const
             ).map((sub) => (
               <button
@@ -832,10 +811,10 @@ export function TabUnitEconomics({
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-4">
               <h3 className="text-sm font-semibold text-[#0F172A]">
-                Brazil Carrier SLA (Olist · BRL)
+                Courier Delay Impact (External Benchmark)
               </h3>
               <p className="text-xs leading-relaxed text-slate-500">
-                Real Brazilian logistics fees &amp; late-delivery review drop across {fmtInt(olist.summary.total_orders)} orders.
+                Separate real-world courier dataset (Olist Brazil, {fmtInt(olist.summary.total_orders)} orders in R$ BRL) proving why late delivery crushes customer ratings.
               </p>
               <div className="divide-y divide-slate-200 border-y border-slate-200 text-xs">
                 <div className="flex justify-between py-2.5">

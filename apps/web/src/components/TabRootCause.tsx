@@ -5,7 +5,7 @@ import { Check, CheckCircle2, Copy, Download, RefreshCw } from "lucide-react";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { SortableTh } from "@/components/ui/SortableTh";
 import type { DataProvenanceMode, RootCauseBundle } from "@/types/marginlens";
-import { downloadCsv, fmtBps, fmtInt, fmtPct, fmtPp } from "@/lib/format";
+import { downloadCsv, fmtBps, fmtBrl, fmtInt, fmtPct, fmtPp, fmtUsd } from "@/lib/format";
 import { runRootCauseBrief } from "@/lib/api";
 
 interface Props {
@@ -78,6 +78,40 @@ export function TabRootCause({
     setDimension(nextDim);
     if (nextDim === "dc_name") setDcFilter("ALL");
     if (nextDim === "category") setCatFilter("ALL");
+  }
+
+  async function applyQuickQuestion(
+    nextDs: "thelook" | "olist",
+    nextDim: string,
+    nextKpi: "cm2_settled" | "cm2_proxy" | "olist_freight_pct"
+  ) {
+    setDatasetId(nextDs);
+    setDimension(nextDim);
+    setKpiMode(nextKpi);
+    setDcFilter("ALL");
+    setCatFilter("ALL");
+    setPeriodPrev("");
+    setPeriodCurr("");
+    setLoading(true);
+    setNote(null);
+    setErrorMsg(null);
+    const res = await runRootCauseBrief(
+      {
+        dataset_id: nextDs,
+        dimension: nextDim,
+        kpi_mode: nextKpi,
+        use_llm: true,
+      },
+      provenance
+    );
+    if (res.bundle) {
+      setBundle(res.bundle);
+      setPeriodPrev(res.bundle.report.period_prev);
+      setPeriodCurr(res.bundle.report.period_curr);
+    }
+    if (res.error) setErrorMsg(res.error);
+    if (res.note) setNote(res.note);
+    setLoading(false);
   }
 
   async function handleRunAnalysis() {
@@ -162,9 +196,63 @@ export function TabRootCause({
     0.05,
     ...report.all_segments.slice(0, 20).map((s) => Math.abs(s.total_effect_bps / 100))
   );
+  const totalCurrSales = report.all_segments.reduce((acc, s) => acc + s.curr_denominator, 0);
+  const totalDollarImpact = totalCurrSales * (report.total_delta_bps / 10000);
+  const fmtMoneyImpact = (amt: number) =>
+    report.dataset_id === "olist"
+      ? `${amt >= 0 ? "+" : "-"}${fmtBrl(Math.abs(amt), 0)}`
+      : `${amt >= 0 ? "+" : "-"}${fmtUsd(Math.abs(amt), 0)}`;
 
   return (
     <div className="space-y-8">
+      {/* One-Click Business Questions */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-xs font-medium text-slate-500">Quick Questions:</span>
+        {[
+          {
+            label: "Which categories shifted profit?",
+            ds: "thelook" as const,
+            dim: "category",
+            kpi: "cm2_settled" as const,
+          },
+          {
+            label: "Which warehouse hurt margin?",
+            ds: "thelook" as const,
+            dim: "dc_name",
+            kpi: "cm2_settled" as const,
+          },
+          {
+            label: "Which channel dragged profit?",
+            ds: "thelook" as const,
+            dim: "traffic_source",
+            kpi: "cm2_settled" as const,
+          },
+          {
+            label: "Why did Brazil shipping costs shift?",
+            ds: "olist" as const,
+            dim: "distance_band",
+            kpi: "olist_freight_pct" as const,
+          },
+        ].map((q) => {
+          const activeQ = datasetId === q.ds && dimension === q.dim && kpiMode === q.kpi;
+          return (
+            <button
+              key={q.label}
+              type="button"
+              disabled={loading}
+              onClick={() => applyQuickQuestion(q.ds, q.dim, q.kpi)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                activeQ
+                  ? "border-[#2563EB] bg-blue-50 text-[#1D4ED8]"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]"
+              }`}
+            >
+              {q.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Horizontal Query Toolbar */}
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5">
         <div className="flex flex-wrap items-end gap-3">
@@ -328,34 +416,36 @@ export function TabRootCause({
           </div>
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
             <span className="font-mono text-3xl font-semibold text-[#0F172A] tabular-nums">
-              {fmtPp(report.total_delta_bps)}
+              {fmtMoneyImpact(totalDollarImpact)}
             </span>
             <span className="font-mono text-xs text-slate-600 tabular-nums">
-              ({fmtPct(report.prev_kpi_pct)} → {fmtPct(report.curr_kpi_pct)})
+              ({fmtPct(report.prev_kpi_pct)} → {fmtPct(report.curr_kpi_pct)} margin, {fmtPp(report.total_delta_bps)})
             </span>
           </div>
           <p className="mt-1.5 text-xs text-slate-600">
-            Explains 100% of the profit shift between store pricing/operations and customer product mix.
+            Estimated monthly profit shift on current sales volume, split between store pricing/operations and product mix.
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-6 border-t border-slate-100 pt-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:border-slate-200 lg:pl-8 lg:pt-0">
           <div>
-            <div className="text-xs font-medium text-slate-500">Store Ops &amp; Pricing</div>
+            <div className="text-xs font-medium text-slate-500">Pricing &amp; Ops Change</div>
             <div className="mt-1 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
-              {fmtPp(report.total_rate_effect_bps)}
+              {fmtMoneyImpact(totalCurrSales * (report.total_rate_effect_bps / 10000))}
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500">
-              Margin change inside segments
+              {fmtPp(report.total_rate_effect_bps)} inside categories
             </div>
           </div>
           <div>
             <div className="text-xs font-medium text-slate-500">Product &amp; Channel Mix</div>
             <div className="mt-1 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
-              {fmtPp(report.total_mix_effect_bps + report.total_interaction_effect_bps)}
+              {fmtMoneyImpact(
+                totalCurrSales * ((report.total_mix_effect_bps + report.total_interaction_effect_bps) / 10000)
+              )}
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500">
-              Shift toward higher/lower-margin sales
+              {fmtPp(report.total_mix_effect_bps + report.total_interaction_effect_bps)} from sales mix
             </div>
           </div>
         </div>
@@ -467,21 +557,21 @@ export function TabRootCause({
               <thead className="sticky top-0 bg-white">
                 <tr className="border-b border-slate-200 text-[11px] font-medium text-slate-500">
                   <th className="py-2 pr-3">{DIM_LABELS[report.dimension] ?? report.dimension}</th>
-                  <th className="py-2 px-2 text-right">Prev → Curr</th>
+                  <th className="py-2 px-2 text-right">Margin Shift</th>
                   <SortableTh
-                    label="Ops/Rate (pp)"
+                    label="Pricing / Ops"
                     active={rcSort.key === "rate_effect_bps"}
                     onClick={() => toggleRcSort("rate_effect_bps")}
                     className="py-2 px-2"
                   />
                   <SortableTh
-                    label="Mix Impact (pp)"
+                    label="Sales Mix"
                     active={rcSort.key === "mix_plus_inter"}
                     onClick={() => toggleRcSort("mix_plus_inter")}
                     className="py-2 px-2"
                   />
                   <SortableTh
-                    label="Net Impact"
+                    label="Impact on Profit"
                     active={rcSort.key === "total_effect_bps"}
                     onClick={() => toggleRcSort("total_effect_bps")}
                     className="py-2 pl-2"
@@ -491,6 +581,7 @@ export function TabRootCause({
               <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
                 {sortedSegments.slice(0, 20).map((s) => {
                   const netPp = s.total_effect_bps / 100;
+                  const dollarEff = totalCurrSales * (s.total_effect_bps / 10000);
                   const barPct = Math.min(100, (Math.abs(netPp) / maxAbsPp) * 100);
                   return (
                     <tr
@@ -521,7 +612,10 @@ export function TabRootCause({
                         className={`py-2.5 pl-2 text-right font-semibold ${netPp >= 0 ? "text-emerald-600" : "text-red-600"
                           }`}
                       >
-                        {fmtPp(s.total_effect_bps)}
+                        <div>{fmtMoneyImpact(dollarEff)}</div>
+                        <div className="text-[10px] font-normal text-slate-400">
+                          {fmtPp(s.total_effect_bps)}
+                        </div>
                       </td>
                     </tr>
                   );

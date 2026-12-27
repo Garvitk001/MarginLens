@@ -28,6 +28,7 @@ const NAV_ITEMS: Array<{
   id: ActiveTab;
   keyHint: string;
   label: string;
+  stepShort: string;
   title: string;
   subtitle: string;
   icon: React.ReactNode;
@@ -35,33 +36,37 @@ const NAV_ITEMS: Array<{
   {
     id: "economics",
     keyHint: "1",
-    label: "Store P&L",
-    title: "Storefront P&L & Profit Leaks",
-    subtitle: "Where gross sales turn into net profit, returns, and shipping drag",
+    label: "1. Where Profit Leaks",
+    stepShort: "1. Profit Leaks",
+    title: "Where Is Store Profit Leaking?",
+    subtitle: "Tracks how $3.81M in sales shrinks to $200.6K net profit across returns, shipping, and fees",
     icon: <Layers className="h-4 w-4" />,
   },
   {
     id: "funnel",
     keyHint: "2",
-    label: "Checkout Funnel",
-    title: "Checkout Funnel & Repeat Buyers",
-    subtitle: "Where shoppers leave before buying and how often buyers return",
+    label: "2. Why Shoppers Leave",
+    stepShort: "2. Funnel & Repeat",
+    title: "Why Do Store Visitors Leave Before Buying?",
+    subtitle: "Shows exactly which page loses shoppers and how many buyers return after their first order",
     icon: <Activity className="h-4 w-4" />,
   },
   {
     id: "experiments",
     keyHint: "3",
-    label: "Campaign Audit",
-    title: "Campaign Audit & Smart Discounts",
-    subtitle: "Whether promotions drove real incremental profit or gave away margin",
+    label: "3. Which Discounts Work",
+    stepShort: "3. Smart Promos",
+    title: "Which Promotions Actually Make Money?",
+    subtitle: "Separates profitable campaigns from wasted coupons given to shoppers who would buy anyway",
     icon: <FlaskConical className="h-4 w-4" />,
   },
   {
     id: "root_cause",
     keyHint: "4",
-    label: "Margin Diagnosis",
-    title: "Executive Margin Memo",
-    subtitle: "Month-over-month profit breakdown and recommended operating actions",
+    label: "4. Monday Action Plan",
+    stepShort: "4. Weekly Memo",
+    title: "Why Did Profit Change This Month?",
+    subtitle: "Explains the exact dollar drivers of profit shifts and generates a ready-to-send team memo",
     icon: <FileText className="h-4 w-4" />,
   },
 ];
@@ -233,7 +238,7 @@ export default function MarginLensPage() {
             </svg>
             <div>
               <div className="text-sm font-semibold tracking-tight text-[#0F172A]">MarginLens</div>
-              <div className="text-[11px] text-slate-500">Retail Profit Intelligence</div>
+              <div className="text-[11px] text-slate-500">Profit &amp; Growth Advisor</div>
             </div>
           </div>
 
@@ -301,7 +306,7 @@ export default function MarginLensPage() {
             className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-[#2563EB]"
           >
             <Database className="h-3 w-3" />
-            <span>Data sources &amp; schemas</span>
+            <span>About the datasets</span>
           </button>
         </div>
       </aside>
@@ -315,29 +320,55 @@ export default function MarginLensPage() {
         )}
 
         <header className="border-b border-slate-200 bg-white px-6 py-4 lg:px-10">
-          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4">
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight text-[#0F172A]">
-                {currentMeta.title}
-              </h1>
-              <p className="text-xs text-slate-500">{currentMeta.subtitle}</p>
+          <div className="mx-auto max-w-[1200px] space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h1 className="text-lg font-semibold tracking-tight text-[#0F172A]">
+                  {currentMeta.title}
+                </h1>
+                <p className="text-xs text-slate-500">{currentMeta.subtitle}</p>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-slate-500 lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowLineage(true)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600"
+                >
+                  <Database className="h-3 w-3" /> Data
+                </button>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
+                    }`}
+                  />
+                  {provenance === "LIVE_API" ? "Live" : "Snapshot"}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-3 text-xs text-slate-500 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setShowLineage(true)}
-                className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600"
-              >
-                <Database className="h-3 w-3" /> Sources
-              </button>
-              <span className="flex items-center gap-1.5">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    provenance === "LIVE_API" ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
-                />
-                {provenance === "LIVE_API" ? "Live" : "Snapshot"}
-              </span>
+
+            {/* 4-Step Decision Workflow Ribbon */}
+            <div className="hidden flex-wrap items-center gap-1.5 text-[11px] lg:flex">
+              <span className="mr-1 font-medium text-slate-400">Workflow:</span>
+              {NAV_ITEMS.map((step, idx) => {
+                const isActive = step.id === activeTab;
+                return (
+                  <React.Fragment key={step.id}>
+                    <button
+                      type="button"
+                      onClick={() => selectTab(step.id)}
+                      className={`rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                        isActive
+                          ? "bg-[#0F172A] text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-[#0F172A]"
+                      }`}
+                    >
+                      {step.stepShort}
+                    </button>
+                    {idx < NAV_ITEMS.length - 1 && <span className="text-slate-300">→</span>}
+                  </React.Fragment>
+                );
+              })}
             </div>
           </div>
         </header>

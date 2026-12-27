@@ -115,28 +115,29 @@ export function TabFunnelCohorts({ data }: Props) {
 
   return (
     <div className="space-y-8">
-      {/* Executive Plain-English Insight */}
+      {/* Plain-English Bottleneck Summary */}
       <div className="flex flex-col gap-3 border-b border-slate-200 pb-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Biggest Conversion Bottleneck
+            Biggest Leak: Product Pages, Not Checkout
           </div>
           <p className="mt-1 text-sm leading-relaxed text-[#0F172A]">
-            <span className="font-semibold text-red-600">{fmtPct(100 - s.view_to_cart_pct)}</span> of product viewers leave before adding an item to their cart ({fmtInt(s.view_sessions)} product views vs. {fmtInt(s.cart_after_view_sessions)} cart additions). Once an item reaches the cart, <span className="font-semibold text-emerald-700">{fmtPct(s.cart_to_purchase_pct)}</span> complete checkout — while another <span className="font-semibold">{fmtInt(s.express_purchase_sessions)}</span> orders buy directly via 1-Click Express without opening a cart.
+            <span className="font-semibold text-red-600">{fmtPct(100 - s.view_to_cart_pct)}</span> of shoppers leave on the product page without adding to cart. Of those who do add to cart, <span className="font-semibold text-emerald-700">{fmtPct(s.cart_to_purchase_pct)}</span> buy ({fmtInt(s.purchase_after_cart_sessions)} cart orders), plus <span className="font-semibold">{fmtInt(s.express_purchase_sessions)}</span> direct 1-Click Express orders that skip the cart altogether.
           </p>
         </div>
         <div className="flex shrink-0 gap-6 border-t border-slate-100 pt-3 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0">
           <div>
-            <div className="text-[11px] text-slate-500">Human Store Visits</div>
+            <div className="text-[11px] text-slate-500">Real Shopper Visits</div>
             <div className="mt-0.5 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
               {fmtInt(s.total_sessions)}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-slate-500">Overall Visit-to-Buy</div>
+            <div className="text-[11px] text-slate-500">Total Buying Rate</div>
             <div className="mt-0.5 font-mono text-xl font-semibold text-[#0F172A] tabular-nums">
               {fmtPct(s.overall_conversion_pct)}
             </div>
+            <div className="text-[10px] text-slate-400">Cart + 1-Click buys</div>
           </div>
         </div>
       </div>
@@ -312,12 +313,23 @@ export function TabFunnelCohorts({ data }: Props) {
         </div>
       </div>
 
-      {/* Repeat Customer Cohorts */}
-      <div className="grid grid-cols-1 gap-8 border-t border-slate-200 pt-7 lg:grid-cols-12">
+      {/* Repeat Customer Cohorts (Separate Store Dataset Context) */}
+      <div className="space-y-4 border-t border-slate-200 pt-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Do First-Time Apparel Buyers Come Back? (Separate Store Cohort Study)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Tracks 12-month repeat purchase rates in our Apparel store (separate from the 48h clickstream above) — only ~5.4% reorder in Month 1.
+            </p>
+          </div>
+        </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="mb-3 flex items-baseline justify-between">
             <h3 className="text-sm font-semibold text-[#0F172A]">Repeat Buyer Curve (Months 1–12)</h3>
-            <span className="text-xs text-slate-500">Matured cohorts only</span>
+            <span className="text-xs text-slate-500">Matured months only</span>
           </div>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -408,6 +420,7 @@ export function TabFunnelCohorts({ data }: Props) {
             </table>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

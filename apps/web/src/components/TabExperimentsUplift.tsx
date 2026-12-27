@@ -25,10 +25,10 @@ interface Props {
 
 function formatExperimentTab(name: string): string {
   const low = name.toLowerCase();
-  if (low.includes("mens") && low.includes("conversion")) return "Mens Email (Conversion)";
-  if (low.includes("mens") && low.includes("spend")) return "Mens Email (Spend $)";
-  if (low.includes("womens")) return "Womens Email (Spend $)";
-  if (low.includes("uci")) return "Repeat Buyers (Pre-Spend Adj.)";
+  if (low.includes("mens") && low.includes("conversion")) return "Men's Email (Buy Rate)";
+  if (low.includes("mens") && low.includes("spend")) return "Men's Email ($ Spend)";
+  if (low.includes("womens")) return "Women's Email ($ Spend)";
+  if (low.includes("uci")) return "Repeat Buyer Promo";
   return name;
 }
 
@@ -42,25 +42,25 @@ function getVerdictMeta(verdict: string): {
       return {
         borderClass: "border-l-emerald-600 bg-emerald-50/40",
         pillClass: "text-emerald-700 bg-emerald-100/70",
-        label: "Ship — Safe to Roll Out",
+        label: "Launch — Verified Profitable",
       };
     case "HOLD":
       return {
         borderClass: "border-l-amber-500 bg-amber-50/40",
         pillClass: "text-amber-800 bg-amber-100/70",
-        label: "Hold — Needs Review",
+        label: "Wait — Needs More Data",
       };
     case "INVALID_SRM":
       return {
         borderClass: "border-l-red-600 bg-red-50/50",
         pillClass: "text-red-700 bg-red-100/80",
-        label: "Tracking Bug (SRM) — Do Not Trust",
+        label: "Stop — Broken Traffic Split",
       };
     default:
       return {
         borderClass: "border-l-red-600 bg-red-50/40",
         pillClass: "text-red-700 bg-red-100/70",
-        label: "Do Not Launch",
+        label: "Stop — Loses Profit",
       };
   }
 }
@@ -68,26 +68,28 @@ function getVerdictMeta(verdict: string): {
 function getBucketDisplay(bucket: string, observedUplift: number): { title: string; note: string } {
   switch (bucket) {
     case "Persuadables":
-      return { title: "High-Impact Persuadables", note: "Highest incremental lift per dollar" };
+      return { title: "Needs Coupon to Buy", note: "Highest incremental return on offer" };
     case "Sure Things":
-      return { title: "Likely Organic Buyers", note: "High repeat baseline without promo" };
+      return { title: "Buys Even Without Coupon", note: "Already high repeat rate — save promo cost" };
     case "Lost Causes":
-      return { title: "Unresponsive Shoppers", note: "Minimal purchase lift or baseline" };
+      return { title: "Won't Buy Either Way", note: "Minimal response — skip outreach" };
     default:
       return observedUplift < 0
-        ? { title: "Negative-Response Risk", note: "Discount reduced observed conversion" }
-        : { title: "Low-Priority Tail", note: "Lowest predicted score (mixed observed tail)" };
+        ? { title: "Hurts Conversion", note: "Discount reduced observed buying" }
+        : { title: "Low-Priority Tail", note: "Lowest predicted score" };
   }
 }
 
 function formatUpliftTabLabel(u: UpliftBenchmark): string {
-  const base = u.dataset_name.toLowerCase().includes("criteo")
-    ? "Criteo Ad Targeting"
-    : u.dataset_name.toLowerCase().includes("hillstrom")
-      ? "Hillstrom Email"
-      : u.dataset_name.split("(")[0].trim();
-  const modelLabel = u.model_type === "dr_learner" ? "DR" : "T-Learner";
-  return `${base} (${modelLabel})`;
+  const isCriteo = u.dataset_name.toLowerCase().includes("criteo");
+  const isHillstrom = u.dataset_name.toLowerCase().includes("hillstrom");
+  if (isCriteo) {
+    return u.model_type === "t_learner" ? "Ad Retargeting (Recommended)" : "Ad Retargeting (DR Model)";
+  }
+  if (isHillstrom) {
+    return u.model_type === "dr_learner" ? "Email Campaign (DR Model)" : "Email Campaign (Flat Lift)";
+  }
+  return `${u.dataset_name.split("(")[0].trim()} (${u.model_type})`;
 }
 
 export function TabExperimentsUplift({ experiments, uplift, provenance }: Props) {
@@ -277,15 +279,17 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               }`}
             >
-              {showTechnicalStats ? "Hide Stats" : "Technical Stats"}
+              {showTechnicalStats ? "Hide Analyst Audit" : "Analyst Audit (Stats)"}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowStressControls((v) => !v)}
-              className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              {showStressControls ? "Hide Stress-Test" : "Stress-Test"}
-            </button>
+            {showTechnicalStats && (
+              <button
+                type="button"
+                onClick={() => setShowStressControls((v) => !v)}
+                className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {showStressControls ? "Hide Stress-Test" : "Stress-Test"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -334,7 +338,7 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
                   </span>
                 )}
               </div>
-              {(() => {
+              {showTechnicalStats && (() => {
                 const fp = activeExperiment.final_primary;
                 const maxBound = Math.max(
                   Math.abs(fp.ci_95_low),
@@ -453,8 +457,37 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
 
         {simNote && <NoticeBanner>{simNote}</NoticeBanner>}
 
-        {/* Eppo/Statsig Compact 6-Gate Audit Table (Replaces 6 Identical Grid Cards) */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Plain-English 4-Badge Executive Safety Summary */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+            <div className="text-[11px] text-slate-500">Fair Audience Split</div>
+            <div className={`mt-1 font-semibold ${activeExperiment.srm.passed ? "text-emerald-700" : "text-red-600"}`}>
+              {activeExperiment.srm.passed ? "Pass (Balanced)" : "Failed (Skewed)"}
+            </div>
+          </div>
+          <div className="rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+            <div className="text-[11px] text-slate-500">Shoppers Tested</div>
+            <div className={`mt-1 font-semibold ${!activeExperiment.power.is_underpowered ? "text-emerald-700" : "text-amber-700"}`}>
+              {fmtInt(totalEvalN)} {!activeExperiment.power.is_underpowered ? "(Sufficient)" : "(Small Sample)"}
+            </div>
+          </div>
+          <div className="rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+            <div className="text-[11px] text-slate-500">Returns &amp; Margin Safe</div>
+            <div className={`mt-1 font-semibold ${!activeExperiment.guardrails.some((g) => g.breached) ? "text-emerald-700" : "text-red-600"}`}>
+              {!activeExperiment.guardrails.some((g) => g.breached) ? "Yes (No Spike)" : "No (Breach)"}
+            </div>
+          </div>
+          <div className="rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+            <div className="text-[11px] text-slate-500">Consistent Across Channels</div>
+            <div className={`mt-1 font-semibold ${!activeExperiment.simpson_warning ? "text-emerald-700" : "text-amber-700"}`}>
+              {!activeExperiment.simpson_warning ? "Yes (Holds)" : "Mixed by Channel"}
+            </div>
+          </div>
+        </div>
+
+        {/* Detailed 6-Gate Statistical Audit Table + Subgroups (Shown in Analyst Audit Mode) */}
+        {showTechnicalStats && (
+        <div className="grid grid-cols-1 gap-8 rounded-lg border border-slate-200 bg-slate-50/40 p-5 lg:grid-cols-12">
           <div className={activeExperiment.segment_slices.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
             <h3 className="mb-2.5 text-sm font-semibold text-[#0F172A]">Campaign Safety Checklist</h3>
             <table className="w-full border-collapse text-left text-xs">
@@ -543,6 +576,7 @@ export function TabExperimentsUplift({ experiments, uplift, provenance }: Props)
             </div>
           )}
         </div>
+        )}
       </section>
 
       {/* PART B: Targeted Promo Allocation */}
